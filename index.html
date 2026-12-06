@@ -1867,6 +1867,7 @@ function toImage(d,ow,oh){const n=ow*oh,im=new ImageData(ow,oh),p=im.data;
  for(let i=0,j=0;i<n;i++,j+=4){p[j]=d[i]*255;p[j+1]=d[n+i]*255;p[j+2]=d[2*n+i]*255;p[j+3]=255}return im}
 const mkCanvas=(w,h)=>{if(typeof OffscreenCanvas!='undefined')return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function resample(im,dw,dh){
+ if(im.width==dw&&im.height==dh)return im;
  let c=mkCanvas(im.width,im.height);c.getContext('2d').putImageData(im,0,0);let w=im.width,h=im.height;
  while(w>dw*2||h>dh*2){const nw=Math.max(dw,Math.ceil(w/2)),nh=Math.max(dh,Math.ceil(h/2)),n=mkCanvas(nw,nh),x=n.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h,0,0,nw,nh);c=n;w=nw;h=nh}
  const b=mkCanvas(dw,dh),bx=b.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(c,0,0,w,h,0,0,dw,dh);
@@ -1902,9 +1903,9 @@ function view(box){
  const rng=(id,l,v)=>`<label class="fld rng"><span>${l}<b id="v_es_${id}">${v}</b></span><input type="range" id="es_${id}" min="0" max="100" value="${v}"></label>`;
  box.innerHTML=`<div class="panel enh"><label class="drop" id="es_dz"><input type="file" id="es_file" accept="image/*,.svg"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose an image</b><span>or drop it here</span><small id="es_name"></small></label>
  <div class="fields" style="margin-top:12px"><label class="fld wide"><span>AI model</span><select id="es_model">${Object.entries(MODELS).map(([k,m])=>`<option value="${k}">${m.name} · ${m.passes} pass${m.passes>1?'es':''}</option>`).join('')}</select></label>
- <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth" selected>Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
+ <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast" selected>Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b7</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b8</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
@@ -1995,12 +1996,14 @@ function view(box){
    if(dn>0){cur=await denoise(cur,w1,h1,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
    for(let k=0;k<PASSES;k++){
     const[sw,sh]=dims[k],[dw,dh]=dims[k+1],gx=dw/sw,gy=dh/sh,wx=wins(sw,S,OV),wy=wins(sh,S,OV),dst=new Uint8ClampedArray(dw*dh*4);
-    let n=0;const nt=wx.length*wy.length;
+    let n=0;const nt=wx.length*wy.length,PIPE=LG.duty>=1;let nextP=null; /* Fast mode: the GPU already works on tile N+1 while the CPU post-processes tile N */
     for(let j=0;j<wy.length;j++)for(let i=0;i<wx.length;i++){
      if(cancel)throw new Error('Cancelled.');
      const[a0,a1]=wx[i],[b0,b1]=wy[j];n++;
      prog(0,`Pass ${k+1}/${PASSES} · tile ${n}/${nt}`);
-     const tt=performance.now(),out=await runTile(cur,sw,a0,b0,a1-a0,b1-b0);const t1=performance.now();if(LG.duty<1)await frame();const fw=performance.now()-t1,im=toImage(out,(a1-a0)*4,(b1-b0)*4),
+     const tt=performance.now(),out=await(nextP||runTile(cur,sw,a0,b0,a1-a0,b1-b0));nextP=null;
+     if(PIPE&&n<nt){const[c0_,c1_]=wx[n%wx.length],[d0_,d1_]=wy[Math.floor(n/wx.length)];nextP=runTile(cur,sw,c0_,d0_,c1_-c0_,d1_-d0_);nextP.catch(()=>{})}
+     const t1=performance.now();if(LG.duty<1)await frame();const fw=performance.now()-t1,im=toImage(out,(a1-a0)*4,(b1-b0)*4),
       dx0=Math.round(a0*gx),dx1=Math.round(a1*gx),dy0=Math.round(b0*gy),dy1=Math.round(b1*gy),
       rs=resample(im,dx1-dx0,dy1-dy0),
       rx=i?[Math.round((a0+EDGE)*gx),Math.max(Math.round((wx[i-1][1]-EDGE)*gx),Math.round((a0+EDGE)*gx)+1)]:null,

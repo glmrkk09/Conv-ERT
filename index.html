@@ -1740,7 +1740,7 @@ const MODELS={
     GPU) fixes both the redundant compute and the big-tile memory thrashing. */
  general:{name:'Real-ESRGAN General x4v3',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:1,speed:'Fast',
   desc:'Light all-rounder for photos and general images. Small and quick.',need:'CPU is fine. GPU makes it much faster.',gpuNeed:0,
-  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,16],webgpu:[160,16]}},
+  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,16],webgpu:[192,16]}},
  plus16:{name:'Real-ESRGAN x4plus (FP16)',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:2,speed:'Heavy',
   desc:'Highest detail for photos. Half-size file, same look as FP32.',need:'GPU recommended. On CPU it is very slow.',gpuNeed:1,
   ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,16],webgpu:[128,16]}},
@@ -1777,8 +1777,9 @@ function liveTile(m,e){
  if(e=='webgpu'&&gpuInfo&&gpuInfo.ok&&gpuInfo.limits){
   const lim=gpuInfo.limits.maxStorageBufferBindingSize||gpuInfo.limits.maxBufferSize||0;
   if(lim&&lim<192*1048576)S=Math.min(S,128);
-  if(lim&&lim<96*1048576)S=Math.min(S,96);
-  OV=Math.min(OV,Math.max(8,Math.round(S*.12)))}
+  if(lim&&lim<96*1048576)S=Math.min(S,96)}
+ if(e=='webgpu'&&m.mb>=30&&(navigator.hardwareConcurrency||4)<=4)S=Math.min(S,96);
+ if(e=='webgpu')OV=Math.min(OV,Math.max(8,Math.round(S*.12)));
  return[S,OV]}
 async function fetchModel(m,say){
  const urls=['models/'+m.file].concat(m.fb?[m.fb]:[]);let cache=null;
@@ -1889,10 +1890,11 @@ function view(box){
  box.innerHTML=`<div class="panel enh"><label class="drop" id="es_dz"><input type="file" id="es_file" accept="image/*,.svg"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose an image</b><span>or drop it here</span><small id="es_name"></small></label>
  <div class="fields" style="margin-top:12px"><label class="fld wide"><span>AI model</span><select id="es_model">${Object.entries(MODELS).map(([k,m])=>`<option value="${k}">${m.name} · ${m.passes} pass${m.passes>1?'es':''}</option>`).join('')}</select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b5</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
+ <label class="fld"><span>AI input size</span><select id="es_in"><option value="0" selected>Full resolution</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
  <label class="fld"><span>Export format</span><select id="es_fmt"><option value="png" selected>PNG</option><option value="webp">WebP</option></select></label>
  ${rng('q','WebP quality',92)}</div>
  <div class="row" style="margin-top:12px"><button class="btn big" type="button" id="es_go" disabled>Upscale</button><button class="btn" type="button" id="es_cancel" hidden>Cancel</button></div>
@@ -1911,17 +1913,18 @@ function view(box){
  function caption(){
   const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],[S,OV]=liveTile(m,e);
   const w0=origImg?origImg.naturalWidth:1000,h0=origImg?origImg.naturalHeight:1000,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
+  const inCap=+q('in').value,longEdge0=Math.max(w0,h0),f0=inCap&&longEdge0>inCap?inCap/longEdge0:1,w1_=Math.round(w0*f0),h1_=Math.round(h0*f0),R2_=R/f0;
   let est;
   if(R<1.05)est='This image is already at the max long edge. Raise it to upscale.';
-  else{const secs=workArea(passDims(w0,h0,R,m.passes),S,OV)*rate/1000+(+q('dn').value>0?w0*h0*8e-6*(e=='wasm'?3:1):0);
-   est=fmtT(secs)+(origImg?'':' for a 1 MP image')+` <i>(${measured?'measured on this device':'rough guess, becomes exact after your first run'})</i>`}
-  const warn=!hasGpu&&m.gpuNeed>=1;
+  else{const secs=workArea(passDims(w1_,h1_,R2_,m.passes),S,OV)*rate/1000+(+q('dn').value>0?w1_*h1_*8e-6*(e=='wasm'?3:1):0);
+   est=fmtT(secs)+(origImg?'':' for a 1 MP image')+` <i>(${measured?'measured on this device':'rough guess, becomes exact after your first run'})</i>`+(f0<1?` · AI runs at ${w1_}x${h1_}`:'')}
+  const warn=!hasGpu&&m.gpuNeed>=1,lowCore=(navigator.hardwareConcurrency||4)<=4,heavyOnMobile=hasGpu&&m.mb>=30&&lowCore;
   q('capbox').innerHTML=`<div><b>${esc(m.name)}</b> · ${m.mb} MB · speed: ${m.speed}</div><div>${esc(m.desc)}</div>
   <div><b>Passes:</b> ${m.passes} (set by this model's power)</div>
   <div><b>Needs:</b> ${esc(m.need)}</div>
   <div${warn?' class="warn"':''}><b>Your device:</b> ${hasGpu?'WebGPU found, will run on GPU':'no WebGPU, will run on CPU (WASM)'+(epWarn?' ('+esc(epWarn)+')':gpuInfo&&!gpuInfo.ok&&gpuInfo.reason?' ('+esc(gpuInfo.reason)+')':'')}${warn?'. This model will be slow here.':''}</div>
-  <div><b>Estimated time:</b> ${est}</div>`}
- for(const id of['model','sc','cap'])q(id).addEventListener('change',caption);
+  <div><b>Estimated time:</b> ${est}</div>${heavyOnMobile?`<div class="warn"><b>Heads up:</b> this is the heaviest model and can make a phone GPU run hot and the whole device feel laggy while it works. General x4v3 (1 pass, much lighter) or the FP16 version of this model are kinder to a phone - worth trying first if the lag bothers you.</div>`:''}`}
+ for(const id of['model','sc','cap','in'])q(id).addEventListener('change',caption);
  q('dn').addEventListener('input',caption);
  caption();
  (async()=>{const info=await pickGpuAdapter();gpuOK=info.ok;caption()})();
@@ -1959,14 +1962,22 @@ function view(box){
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
    await getSession(mid,say);
    const[S,OV]=liveTile(m,ep),EDGE=Math.max(3,Math.round(OV/4));
+   /* The tile grid below always runs over whatever pixel buffer we hand it - a large original is what actually
+      drives the long run times (cost scales with area), independent of GPU/CPU. If the person capped the AI
+      input size, shrink the source first and scale R up to compensate, so the final output size is unchanged. */
+   const inCap=+q('in').value,longEdge=Math.max(w0,h0),f=inCap&&longEdge>inCap?inCap/longEdge:1;
+   const w1=Math.max(1,Math.round(w0*f)),h1=Math.max(1,Math.round(h0*f)),R2=R/f;
    const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(origImg,0,0,w0,h0);
-   const srcData=x0.getImageData(0,0,w0,h0).data;let hasAlpha=false;for(let i=3;i<srcData.length;i+=4)if(srcData[i]<255){hasAlpha=true;break}
-   const dims=passDims(w0,h0,R,PASSES),fin=dims[PASSES],total=workArea(dims,S,OV);
-   const dnW=+q('dn').value>0?total*.05:0,all=total+dnW,t0=performance.now();let doneArea=0,tileMs=0,tileArea=0;
+   let srcData;
+   if(f<1){say(`Downscaling to ${w1}x${h1} before the AI pass...`);srcData=resample(x0.getImageData(0,0,w0,h0),w1,h1).data}
+   else srcData=x0.getImageData(0,0,w0,h0).data;
+   let hasAlpha=false;for(let i=3;i<srcData.length;i+=4)if(srcData[i]<255){hasAlpha=true;break}
+   const dims=passDims(w1,h1,R2,PASSES),fin=dims[PASSES],total=workArea(dims,S,OV);
+   const dnW=+q('dn').value>0?total*.05:0,all=total+dnW,t0=performance.now();let doneArea=0,tileMs=0,tileArea=0,lastYield=performance.now();
    const prog=(extra,label)=>{const p=(doneArea+extra)/all,el=(performance.now()-t0)/1000,eta=p>.04?Math.max(0,el/p-el):0;setBar(p);
     say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'+(epWarn?' - WebGPU failed: '+epWarn:'')))};
-   let cur=srcData;const dn=+q('dn').value;
-   if(dn>0){cur=await denoise(cur,w0,h0,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
+   let cur=srcData;const dn=+q('dn').value,heavy=m.mb>=30&&ep=='webgpu';let tileN=0;
+   if(dn>0){cur=await denoise(cur,w1,h1,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
    for(let k=0;k<PASSES;k++){
     const[sw,sh]=dims[k],[dw,dh]=dims[k+1],gx=dw/sw,gy=dh/sh,wx=wins(sw,S,OV),wy=wins(sh,S,OV),dst=new Uint8ClampedArray(dw*dh*4);
     let n=0;const nt=wx.length*wy.length;
@@ -1979,7 +1990,9 @@ function view(box){
       rs=resample(im,dx1-dx0,dy1-dy0),
       rx=i?[Math.round((a0+EDGE)*gx),Math.max(Math.round((wx[i-1][1]-EDGE)*gx),Math.round((a0+EDGE)*gx)+1)]:null,
       ry=j?[Math.round((b0+EDGE)*gy),Math.max(Math.round((wy[j-1][1]-EDGE)*gy),Math.round((b0+EDGE)*gy)+1)]:null;
-     blend(dst,dw,rs,dx0,dy0,rx,ry);const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;tileMs+=performance.now()-tt;await tick()}
+     blend(dst,dw,rs,dx0,dy0,rx,ry);const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;tileMs+=performance.now()-tt;tileN++;
+     if(heavy&&tileN%4==0)await new Promise(r=>setTimeout(r,280));
+     else if(performance.now()-lastYield>80){await tick();lastYield=performance.now()}}
     cur=dst}
    if(tileArea>2e4)benchSet(mid+'|'+ep,+(tileMs/tileArea).toFixed(5));
    tw=fin[0];th=fin[1];cb.width=ca.width=cv.width=tw;cb.height=ca.height=cv.height=th;
@@ -1988,7 +2001,13 @@ function view(box){
    ca.getContext('2d').putImageData(new ImageData(cur,tw,th),0,0);
    done=true;q('tr').hidden=false;q('line').hidden=false;q('dl').disabled=false;setSplit(50);
    q('info').textContent=`${w0}x${h0} → ${tw}x${th} (${(tw/w0).toFixed(2)}x) · ${m.name}`+(R<want?` · limited by ${cap}px cap`:'');
-   say('Done in '+fmtT((performance.now()-t0)/1000).replace('about ','')+'. Slide to compare, then download.');setBar(1);JOBS.end(job,'done')}
+   say('Done in '+fmtT((performance.now()-t0)/1000).replace('about ','')+'. Slide to compare, then download.');setBar(1);
+   try{
+    const webp=q('fmt').value=='webp',type=webp?'image/webp':'image/png',
+     blob=await new Promise(res=>ca.toBlob(res,type,+q('q').value/100));
+    if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext)}
+   }catch(e){console.warn('Could not attach output to Activity:',e)}
+   JOBS.end(job,'done')}
   catch(e){const cx_=e&&e.message=='Cancelled.';console.error(e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
   busy=false;job=null;q('go').disabled=false;q('model').disabled=false;q('cancel').hidden=true;redraw();caption()}
  const JOB_START=(f,mn)=>JOBS.start('AI Upscale: '+mn,f,()=>{cancel=true});

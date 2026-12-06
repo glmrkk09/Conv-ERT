@@ -1734,24 +1734,52 @@ const ESR=(()=>{
 const ORT_BASE=CDN+'onnxruntime-web@1.20.1/dist/',HF='https://huggingface.co/jonathanst29/tinier-upscale-models/resolve/main/';
 /* ms = rough prior cost in ms per input pixel (incl. tile overlap) before this device has been measured; replaced by real timings after the first run */
 const MODELS={
- general:{name:'Real-ESRGAN General x4v3',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:3,speed:'Fast',
+ /* general: this is a single fixed-4x net. passes was 3, which re-runs the whole conv stack on progressively
+    larger crops 3x over for zero quality gain at 2x/3x output - that tripling (not WebGPU vs WASM) is what was
+    turning a ~1-2 min job into ~20 min on a 2-core Mali-G57. One pass + a mobile-sized tile (small VRAM, tile-based
+    GPU) fixes both the redundant compute and the big-tile memory thrashing. */
+ general:{name:'Real-ESRGAN General x4v3',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:1,speed:'Fast',
   desc:'Light all-rounder for photos and general images. Small and quick.',need:'CPU is fine. GPU makes it much faster.',gpuNeed:0,
-  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,24],webgpu:[256,32]}},
+  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,16],webgpu:[160,16]}},
  plus16:{name:'Real-ESRGAN x4plus (FP16)',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:2,speed:'Heavy',
   desc:'Highest detail for photos. Half-size file, same look as FP32.',need:'GPU recommended. On CPU it is very slow.',gpuNeed:1,
-  ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,24],webgpu:[160,32]}},
+  ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,16],webgpu:[128,16]}},
  plus:{name:'Real-ESRGAN x4plus (FP32)',file:'realesrgan_x4plus.onnx',fb:HF+'realesrgan-x4plus.onnx',mb:67,passes:1,speed:'Heaviest',
   desc:'Highest detail for photos, full precision. Biggest download and memory use.',need:'GPU needed in practice. CPU is extremely slow.',gpuNeed:2,
-  ms:{wasm:1.3,webgpu:.07},tile:{wasm:[96,24],webgpu:[160,32]}},
+  ms:{wasm:1.3,webgpu:.07},tile:{wasm:[96,16],webgpu:[128,16]}},
  anime:{name:'Real-ESRGAN x4plus Anime 6B',file:'RealESRGAN_x4plus_anime_6B.onnx',mb:18,passes:2,speed:'Medium',
   desc:'For anime, cartoons and illustrations. Cleaner lines and flat colours than the photo models.',need:'GPU recommended. CPU works but is slow.',gpuNeed:1,
-  ms:{wasm:.4,webgpu:.02},tile:{wasm:[112,24],webgpu:[192,32]}}};
+  ms:{wasm:.4,webgpu:.02},tile:{wasm:[112,16],webgpu:[160,16]}}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tick=()=>new Promise(r=>setTimeout(r,0));
 const BK='cvert.esrgan.bench';
 const benchGet=()=>{try{return JSON.parse(localStorage.getItem(BK)||'{}')}catch(e){return{}}};
 const benchSet=(k,v)=>{try{const o=benchGet();o[k]=v;localStorage.setItem(BK,JSON.stringify(o))}catch(e){}};
 const fmtT=s=>s<60?'about '+Math.max(5,Math.round(s/5)*5)+' s':s<5400?'about '+Math.round(s/60)+' min':'about '+Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
-let sess=null,sessP=null,sessId='',ep='',modelBuf=null,gpuOK=null;
+let sess=null,sessP=null,sessId='',ep='',modelBuf=null,gpuOK=null,gpuInfo=null,epWarn='';
+/* Probe WebGPU for real: requestAdapter() succeeding only means *a* GPU exists, not that onnxruntime-web
+   can actually create a working session on it. We keep the adapter's limits/features so we can (a) explain
+   a failure instead of silently eating it, and (b) shrink tiles on adapters with small buffer limits. */
+async function pickGpuAdapter(){
+ if(gpuInfo)return gpuInfo;
+ if(!navigator.gpu){gpuInfo={ok:false,reason:'navigator.gpu is undefined (this browser/OS build has no WebGPU).'};return gpuInfo}
+ try{
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  if(!adapter){gpuInfo={ok:false,reason:'navigator.gpu.requestAdapter() returned null (no compatible GPU).'};return gpuInfo}
+  let desc='';try{const ai=adapter.info||(adapter.requestAdapterInfo&&await adapter.requestAdapterInfo());if(ai)desc=[ai.vendor,ai.architecture||ai.device].filter(Boolean).join(' ')}catch(e){}
+  gpuInfo={ok:true,adapter,limits:adapter.limits,hasF16:adapter.features&&adapter.features.has('shader-f16'),desc}
+ }catch(e){gpuInfo={ok:false,reason:e&&e.message||String(e)}}
+ return gpuInfo}
+/* Clamp a model's configured tile to what this adapter can actually hold. Mobile Mali-class GPUs often
+   report maxStorageBufferBindingSize well under desktop norms; a tile sized for a desktop card can overrun
+   that, which onnxruntime-web surfaces as a buffer-limit/shader error on the first tile of every run. */
+function liveTile(m,e){
+ let[S,OV]=m.tile[e];
+ if(e=='webgpu'&&gpuInfo&&gpuInfo.ok&&gpuInfo.limits){
+  const lim=gpuInfo.limits.maxStorageBufferBindingSize||gpuInfo.limits.maxBufferSize||0;
+  if(lim&&lim<192*1048576)S=Math.min(S,128);
+  if(lim&&lim<96*1048576)S=Math.min(S,96);
+  OV=Math.min(OV,Math.max(8,Math.round(S*.12)))}
+ return[S,OV]}
 async function fetchModel(m,say){
  const urls=['models/'+m.file].concat(m.fb?[m.fb]:[]);let cache=null;
  try{cache=await caches.open('cvert-esrgan-v1')}catch(e){}
@@ -1782,19 +1810,44 @@ function getSession(id,say){
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
   modelBuf=await fetchModel(m,say);
   say('Preparing model...');
-  if(gpuOK===null){try{gpuOK=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){gpuOK=false}}
+  const info=await pickGpuAdapter();gpuOK=info.ok;
   const mk=eps=>ort.InferenceSession.create(modelBuf,{executionProviders:eps,graphOptimizationLevel:'all'});
-  try{sess=await mk(gpuOK?['webgpu']:['wasm']);ep=gpuOK?'webgpu':'wasm'}catch(e){console.warn(e);sess=await mk(['wasm']);ep='wasm'}
+  epWarn='';
+  if(gpuOK){
+   try{
+    sess=await mk([{name:'webgpu',preferredLayout:'NHWC'}]);
+    await warmup(sess); /* forces shader compile + first buffer alloc now, not 10 tiles into the job */
+    ep='webgpu'
+   }catch(e){
+    const reason=e&&e.message||String(e);
+    console.warn('WebGPU session init failed, falling back to CPU (WASM):',e);
+    epWarn=reason;
+    say(`WebGPU init failed (${reason}). Falling back to CPU - this will be much slower.`,1);
+    try{if(sess)await sess.release()}catch(e2){}
+    sess=await mk(['wasm']);ep='wasm'
+   }
+  }else{
+   epWarn=info.reason||'no WebGPU adapter found';
+   say(`WebGPU not available (${epWarn}). Running on CPU (WASM).`,1);
+   sess=await mk(['wasm']);ep='wasm'
+  }
   sessId=id;return sess})();
  const clear=()=>{sessP=null};sessP.then(clear,clear);
  return sessP}
+async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);await s.run({[s.inputNames[0]]:t})}
 async function toWasm(){sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});ep='wasm'}
+let scratchF=null;
+const getScratch=n=>{if(!scratchF||scratchF.length<n)scratchF=new Float32Array(n);return scratchF};
 async function runTile(src,sw,x0,y0,tw,th){
- const n=tw*th,f=new Float32Array(3*n);
+ const n=tw*th,n3=3*n,f=getScratch(n3).subarray(0,n3); /* reused buffer: no per-tile alloc/GC */
  for(let y=0;y<th;y++){let si=((y0+y)*sw+x0)*4,o=y*tw;for(let x=0;x<tw;x++,si+=4,o++){f[o]=src[si]/255;f[n+o]=src[si+1]/255;f[2*n+o]=src[si+2]/255}}
  const tensor=new ort.Tensor('float32',f,[1,3,th,tw]);let r;
  try{r=await sess.run({[sess.inputNames[0]]:tensor})}
- catch(e){if(ep=='wasm')throw e;console.warn('WebGPU failed, switching to WASM',e);await toWasm();r=await sess.run({[sess.inputNames[0]]:tensor})}
+ catch(e){
+  if(ep=='wasm')throw e;
+  epWarn=e&&e.message||String(e);
+  console.warn('WebGPU tile inference failed mid-run, switching to CPU (WASM):',e);
+  await toWasm();r=await sess.run({[sess.inputNames[0]]:tensor})}
  return r[sess.outputNames[0]].data}
 function toImage(d,ow,oh){const n=ow*oh,im=new ImageData(ow,oh),p=im.data;
  for(let i=0,j=0;i<n;i++,j+=4){p[j]=d[i]*255;p[j+1]=d[n+i]*255;p[j+2]=d[2*n+i]*255;p[j+3]=255}return im}
@@ -1856,7 +1909,7 @@ function view(box){
  /* ---- model caption: power, CPU/GPU need, passes, time estimate ---- */
  const guessEp=()=>(gpuOK===null?!!navigator.gpu:gpuOK)?'webgpu':'wasm';
  function caption(){
-  const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],[S,OV]=m.tile[e];
+  const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],[S,OV]=liveTile(m,e);
   const w0=origImg?origImg.naturalWidth:1000,h0=origImg?origImg.naturalHeight:1000,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
   let est;
   if(R<1.05)est='This image is already at the max long edge. Raise it to upscale.';
@@ -1866,12 +1919,12 @@ function view(box){
   q('capbox').innerHTML=`<div><b>${esc(m.name)}</b> · ${m.mb} MB · speed: ${m.speed}</div><div>${esc(m.desc)}</div>
   <div><b>Passes:</b> ${m.passes} (set by this model's power)</div>
   <div><b>Needs:</b> ${esc(m.need)}</div>
-  <div${warn?' class="warn"':''}><b>Your device:</b> ${hasGpu?'WebGPU found, will run on GPU':'no WebGPU, will run on CPU (WASM)'}${warn?'. This model will be slow here.':''}</div>
+  <div${warn?' class="warn"':''}><b>Your device:</b> ${hasGpu?'WebGPU found, will run on GPU':'no WebGPU, will run on CPU (WASM)'+(epWarn?' ('+esc(epWarn)+')':gpuInfo&&!gpuInfo.ok&&gpuInfo.reason?' ('+esc(gpuInfo.reason)+')':'')}${warn?'. This model will be slow here.':''}</div>
   <div><b>Estimated time:</b> ${est}</div>`}
  for(const id of['model','sc','cap'])q(id).addEventListener('change',caption);
  q('dn').addEventListener('input',caption);
  caption();
- (async()=>{try{gpuOK=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){gpuOK=false}caption()})();
+ (async()=>{const info=await pickGpuAdapter();gpuOK=info.ok;caption()})();
  const draw=()=>{raf=0;if(!tw)return;const s=Math.round(split/100*tw);if(done){if(s>0)cx.drawImage(cb,0,0,s,th,0,0,s,th);if(s<tw)cx.drawImage(ca,s,0,tw-s,th,s,0,tw-s,th)}else cx.drawImage(cb,0,0)};
  const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
  const timer=setInterval(()=>{if(!box.isConnected){cancel=true;if(origUrl)URL.revokeObjectURL(origUrl);clearInterval(timer)}},1500);
@@ -1905,13 +1958,13 @@ function view(box){
    const w0=origImg.naturalWidth||1024,h0=origImg.naturalHeight||1024,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
    await getSession(mid,say);
-   const[S,OV]=m.tile[ep],EDGE=Math.max(3,Math.round(OV/4));
+   const[S,OV]=liveTile(m,ep),EDGE=Math.max(3,Math.round(OV/4));
    const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(origImg,0,0,w0,h0);
    const srcData=x0.getImageData(0,0,w0,h0).data;let hasAlpha=false;for(let i=3;i<srcData.length;i+=4)if(srcData[i]<255){hasAlpha=true;break}
    const dims=passDims(w0,h0,R,PASSES),fin=dims[PASSES],total=workArea(dims,S,OV);
    const dnW=+q('dn').value>0?total*.05:0,all=total+dnW,t0=performance.now();let doneArea=0,tileMs=0,tileArea=0;
    const prog=(extra,label)=>{const p=(doneArea+extra)/all,el=(performance.now()-t0)/1000,eta=p>.04?Math.max(0,el/p-el):0;setBar(p);
-    say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'))};
+    say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'+(epWarn?' - WebGPU failed: '+epWarn:'')))};
    let cur=srcData;const dn=+q('dn').value;
    if(dn>0){cur=await denoise(cur,w0,h0,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
    for(let k=0;k<PASSES;k++){

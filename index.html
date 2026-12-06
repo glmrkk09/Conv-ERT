@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="font/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <title>Edge Runtime Toolkit (Conv;ERT) - free private file, unit and code converters</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffa062'/%3E%3Cstop offset='1' stop-color='%23e8590c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cg stroke='white' stroke-width='2.8' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12h16m-4.5-4.5L23 12l-4.5 4.5'/%3E%3Cpath d='M25 21H9m4.5-4.5L9 21l4.5 4.5'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(font/Inter-Regular.woff2) format('woff2')}
@@ -1957,7 +1959,7 @@ function view(box){
  <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b15</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b16</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>

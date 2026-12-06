@@ -231,6 +231,20 @@ small.n{font-size:12.5px;margin-top:12px}
 .escap{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--ln);font-size:13.5px;line-height:1.55;color:var(--mu)}.escap b{color:var(--tx)}.escap i{font-style:normal;opacity:.75}.escap .warn{color:#ffb454}
 .esbar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin-top:12px}.esbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--ac2),var(--ac));transition:width .2s}
 .enbadge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.mbox{display:flex;align-items:center;gap:14px;margin:10px 0 4px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--g) 55%,var(--ln));background:color-mix(in srgb,var(--g) 8%,var(--cd));box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 16%,transparent),0 0 18px color-mix(in srgb,var(--g) 26%,transparent);transition:.25s}
+.mled{flex:none;display:block;width:12px;height:12px;border-radius:50%;background:var(--g);box-shadow:0 0 6px 2px var(--g),0 0 16px 5px color-mix(in srgb,var(--g) 55%,transparent);animation:mpulse 2.2s ease-in-out infinite}
+@keyframes mpulse{50%{opacity:.65;box-shadow:0 0 3px 1px var(--g),0 0 8px 2px color-mix(in srgb,var(--g) 40%,transparent)}}
+.mtx{min-width:0}.mtx b{display:block;font-size:14.5px}.mtx small{display:block;margin-top:2px;font-size:13px;color:var(--mu)}
+@media(prefers-reduced-motion:reduce){.mled{animation:none}}
+.mwrap{position:relative}
+.mdd{width:100%;text-align:left;cursor:pointer;margin:6px 0 0}
+.mdd.off{opacity:.55;cursor:not-allowed}
+.mchev{flex:none;width:18px;height:18px;margin-left:auto;fill:none;stroke:var(--mu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.mopt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--g) 30%,var(--ln));background:color-mix(in srgb,var(--g) 5%,var(--cd));cursor:pointer;transition:.2s}
+.mopt:hover{border-color:color-mix(in srgb,var(--g) 60%,var(--ln));box-shadow:0 0 14px color-mix(in srgb,var(--g) 25%,transparent)}
+.mopt.sel{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--cd));box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 30%,transparent),0 0 22px color-mix(in srgb,var(--g) 35%,transparent)}
+.mopt:not(.sel) .mled{animation:none}
 </style>
 </head>
 <body>
@@ -1738,31 +1752,42 @@ const MODELS={
     larger crops 3x over for zero quality gain at 2x/3x output - that tripling (not WebGPU vs WASM) is what was
     turning a ~1-2 min job into ~20 min on a 2-core Mali-G57. One pass + a mobile-sized tile (small VRAM, tile-based
     GPU) fixes both the redundant compute and the big-tile memory thrashing. */
- general:{name:'Real-ESRGAN General x4v3',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:1,speed:'Fast',
+ general:{name:'Real-ESRGAN General x4v3',rank:5,tag:'#5 smoothest, can look waxy',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:1,speed:'Fast',
   desc:'Light all-rounder for photos and general images. Small and quick.',need:'CPU is fine. GPU makes it much faster.',gpuNeed:0,
   ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,16],webgpu:[192,16]}},
- plus16:{name:'Real-ESRGAN x4plus (FP16)',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:1,speed:'Heavy',
+ plus16:{name:'Real-ESRGAN x4plus (FP16)',rank:8,tag:'#8 max detail, heavy',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:1,speed:'Heavy',
   desc:'Highest detail for photos. Half-size file, same look as FP32.',need:'GPU recommended. On CPU it is very slow.',gpuNeed:1,
   ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,16],webgpu:[128,16]}},
- plus:{name:'Real-ESRGAN x4plus (FP32)',file:'realesrgan_x4plus.onnx',fb:HF+'realesrgan-x4plus.onnx',mb:67,passes:1,half:'plus16',speed:'Heaviest',
+ plus:{name:'Real-ESRGAN x4plus (FP32)',rank:9,tag:'#9 same as FP16, bigger',file:'realesrgan_x4plus.onnx',fb:HF+'realesrgan-x4plus.onnx',mb:67,passes:1,half:'plus16',speed:'Heaviest',
   desc:'Highest detail for photos, full precision. Biggest download and memory use.',need:'GPU needed in practice. CPU is extremely slow.',gpuNeed:2,
   ms:{wasm:1.3,webgpu:.07},tile:{wasm:[96,16],webgpu:[128,16]}},
- anime:{name:'Real-ESRGAN x4plus Anime 6B',file:'RealESRGAN_x4plus_anime_6B.onnx',mb:18,passes:1,speed:'Medium',
+ anime:{name:'Real-ESRGAN x4plus Anime 6B',rank:10,tag:'best for anime/art',file:'RealESRGAN_x4plus_anime_6B.onnx',mb:18,passes:1,speed:'Medium',
   desc:'For anime, cartoons and illustrations. Cleaner lines and flat colours than the photo models.',need:'GPU recommended. CPU works but is slow.',gpuNeed:1,
   ms:{wasm:.4,webgpu:.02},tile:{wasm:[112,16],webgpu:[160,16]}},
  /* SPAN family: tiny (1.6 MB) and 10-50x cheaper per pixel than Real-ESRGAN. Put the .onnx files in ./models/. ms values are guesses until the first run. */
- clearreality:{name:'4x ClearReality V1 (SPAN)',file:'4x-ClearRealityV1.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
+ clearreality:{name:'4x ClearReality V1 (SPAN)',rank:3,tag:'#3 smooth photos (4x)',file:'4x-ClearRealityV1.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
   desc:'Tiny SPAN model, far faster than Real-ESRGAN. Clean results on photos and web images. At 2x output it switches to the native 2x model.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
   ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,16],webgpu:[192,16]}},
- nomos8k:{name:'4x Nomos8k SPAN',file:'4xNomos8k_span_otf_medium_fp32_opset17.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
+ nomos8k:{name:'4x Nomos8k SPAN',rank:6,tag:'#6 sharp + smooth',file:'4xNomos8k_span_otf_medium_fp32_opset17.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
   desc:'Tiny SPAN model trained on 8k photos. Fast and sharp. At 2x output it switches to the native 2x model.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
   ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,16],webgpu:[192,16]}},
- nomos2x:{name:'2x NomosUni SPAN (native 2x)',file:'2xNomosUni_span_multijpg_ldl.onnx',mb:1.7,passes:1,scale:2,speed:'Very fast',
+ nomos2x:{name:'2x NomosUni SPAN (native 2x)',rank:1,tag:'#1 smooth photos (2x)',file:'2xNomosUni_span_multijpg_ldl.onnx',mb:1.7,passes:1,scale:2,speed:'Very fast',
   desc:'Native 2x SPAN model for photos with JPEG damage. No 4x work is computed and thrown away when you only need 2x.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.015,webgpu:.0015},tile:{wasm:[128,16],webgpu:[192,16]}}};
+  ms:{wasm:.015,webgpu:.0015},tile:{wasm:[128,16],webgpu:[192,16]}},
+ webphoto:{name:'4x NomosWebPhoto RealPLKSR',rank:2,tag:'#2 best 4x photo quality',file:'4xNomosWebPhoto_RealPLKSR.onnx',mb:28,passes:1,scale:4,speed:'Medium',
+  desc:'Photo model trained on realistic noise, lens blur and JPEG/WebP damage. Much lighter than Real-ESRGAN x4plus with a cleaner, more natural look.',need:'GPU recommended. CPU is slow.',gpuNeed:1,
+  ms:{wasm:.25,webgpu:.012},tile:{wasm:[96,16],webgpu:[128,16]}},
+ lsdirc:{name:'4x LSDIR Compact C',rank:4,tag:'#4 clean photos, JPEG/noise',file:'4xLSDIRCompactC.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
+  desc:'Tiny compact photo model trained on a large photo set. Handles JPEG damage and noise.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
+  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,16],webgpu:[192,16]}},
+ lsdir:{name:'4x LSDIR Compact',rank:7,tag:'#7 clean sources only',file:'4xLSDIRCompact.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
+  desc:'Tiny compact photo model for clean images (no compression damage or noise). Use the C version for web photos.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
+  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,16],webgpu:[192,16]}}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tick=()=>new Promise(r=>setTimeout(r,0)),sleep=ms=>new Promise(r=>setTimeout(r,ms)),
  frame=()=>new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(f);setTimeout(f,120)}); /* waits for a real paint, never stalls in a background tab */
 const BK='cvert.esrgan.bench';
+/* glow colour + dropdown dot per model speed: green fast, yellow medium, orange/red heavy */
+const GLOW={'Very fast':'#2fb344','Fast':'#7bd23c','Medium':'#f5a524','Heavy':'#ff7a1a','Heaviest':'#ef4444'},DOT={'Very fast':'🟢','Fast':'🟢','Medium':'🟡','Heavy':'🟠','Heaviest':'🔴'};
 /* Lag control. duty = share of time the GPU/CPU may work (the rest is left to the compositor so scrolling and touch stay smooth).
    cap = max tile size in px (smaller tiles = shorter GPU bursts); yield = minimum ms handed back to the browser after every tile. */
 const IS_MOBILE=!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches);
@@ -1919,10 +1944,10 @@ function workArea(dims,S,OV){let t=0;for(let k=0;k<dims.length-1;k++){const[sw,s
 function view(box){
  const rng=(id,l,v)=>`<label class="fld rng"><span>${l}<b id="v_es_${id}">${v}</b></span><input type="range" id="es_${id}" min="0" max="100" value="${v}"></label>`;
  box.innerHTML=`<div class="panel enh"><label class="drop" id="es_dz"><input type="file" id="es_file" accept="image/*,.svg"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose an image</b><span>or drop it here</span><small id="es_name"></small></label>
- <div class="fields" style="margin-top:12px"><label class="fld wide"><span>AI model</span><select id="es_model">${Object.entries(MODELS).map(([k,m])=>`<option value="${k}">${m.name} · ${m.passes} pass${m.passes>1?'es':''}</option>`).join('')}</select></label>
+ <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b10</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b14</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
@@ -1942,6 +1967,17 @@ function view(box){
  let file=null,origImg=null,origUrl=null,busy=false,cancel=false,tw=0,th=0,split=50,drag=false,zoomed=false,raf=0,done=false,job=null;
  /* ---- model caption: power, CPU/GPU need, passes, time estimate ---- */
  const lagCfg=()=>LAG[q('lag').value]||LAG.smooth;
+ /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
+ const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
+  mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3?'★ ':''}${esc(m.tag)} · ${m.mb} MB · ${m.speed}</small></div>`;
+ mlist.innerHTML=Object.entries(MODELS).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('');
+ const mdd={
+  draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<svg class="mchev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';for(const b of mlist.children)b.classList.toggle('sel',b.dataset.k==msel.value)},
+  sync(){mbtn.classList.toggle('off',msel.disabled);if(msel.disabled)mlist.hidden=true},
+  toggle(f){mlist.hidden=f===undefined?!mlist.hidden:!f;mbtn.setAttribute('aria-expanded',String(!mlist.hidden))}};
+ mbtn.onclick=()=>{if(!msel.disabled)mdd.toggle()};
+ mlist.onclick=e=>{const b=e.target.closest('.mopt');if(!b)return;msel.value=b.dataset.k;msel.dispatchEvent(new Event('change'));mdd.draw();mdd.toggle(false)};
+ box.addEventListener('click',e=>{if(!e.target.closest('.mwrap'))mdd.toggle(false)});
  const guessEp=()=>(gpuOK===null?!!navigator.gpu:gpuOK)?'webgpu':'wasm';
  function caption(){
   const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],LG=lagCfg(),[S,OV]=liveTile(m,e,LG.cap);
@@ -1952,14 +1988,14 @@ function view(box){
   else{const secs=workArea(passDims(w1_,h1_,R2_,passesFor(m,R2_)),S,OV)*rate/1000/LG.duty+(+q('dn').value>0?w1_*h1_*8e-6*(e=='wasm'?3:1):0);
    est=fmtT(secs)+(origImg?'':' for a 1 MP image')+` <i>(${measured?'measured on this device':'rough guess, becomes exact after your first run'})</i>`+(f0<1?` · AI runs at ${w1_}x${h1_}`:'')}
   const warn=!hasGpu&&m.gpuNeed>=1,lowCore=(navigator.hardwareConcurrency||4)<=4,heavyOnMobile=hasGpu&&m.mb>=30&&lowCore&&LG.duty>.6;
-  q('capbox').innerHTML=`<div><b>${esc(m.name)}</b> · ${m.mb} MB · speed: ${m.speed}</div><div>${esc(m.desc)}</div>
+  q('capbox').innerHTML=`<div>${esc(m.desc)}</div>
   <div><b>Passes:</b> ${passesFor(m,R2_)}${m.twin&&R2_<=2.05?' · at this output size the native 2x model is used when its file is present':''}</div>
   <div><b>Needs:</b> ${esc(m.need)}</div>
   <div${warn?' class="warn"':''}><b>Your device:</b> ${hasGpu?'WebGPU found, will run on GPU':'no WebGPU, will run on CPU (WASM)'+(epWarn?' ('+esc(epWarn)+')':gpuInfo&&!gpuInfo.ok&&gpuInfo.reason?' ('+esc(gpuInfo.reason)+')':'')}${warn?'. This model will be slow here.':''}</div>
   <div><b>Estimated time:</b> ${est}</div>${heavyOnMobile?`<div class="warn"><b>Heads up:</b> this is the heaviest model and can make a phone GPU run hot and the whole device feel laggy while it works. General x4v3 (1 pass, much lighter) or the FP16 version of this model are kinder to a phone - worth trying first if the lag bothers you.</div>`:''}`}
  for(const id of['model','sc','cap','in','lag'])q(id).addEventListener('change',caption);
  q('dn').addEventListener('input',caption);
- q('lag').value=IS_MOBILE?'smooth':'fast';caption();
+ q('lag').value=IS_MOBILE?'smooth':'fast';mdd.draw();caption();
  (async()=>{const info=await pickGpuAdapter();gpuOK=info.ok;caption()})();
  const draw=()=>{raf=0;if(!tw)return;const s=Math.round(split/100*tw);if(done){if(s>0)cx.drawImage(cb,0,0,s,th,0,0,s,th);if(s<tw)cx.drawImage(ca,s,0,tw-s,th,s,0,tw-s,th)}else cx.drawImage(cb,0,0)};
  const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
@@ -1987,7 +2023,7 @@ function view(box){
    if(webp&&ext=='png')say('This browser cannot encode WebP, so PNG was saved instead.');
    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},type,+q('q').value/100)};
 
- q('go').onclick=async()=>{if(!file||busy)return;busy=true;cancel=false;q('go').disabled=true;q('model').disabled=true;q('cancel').hidden=false;q('dl').disabled=true;setBar(0);
+ q('go').onclick=async()=>{if(!file||busy)return;busy=true;cancel=false;q('go').disabled=true;q('model').disabled=true;mdd.sync();q('cancel').hidden=false;q('dl').disabled=true;setBar(0);
   let mid=q('model').value,m=MODELS[mid],PASSES=1;
   job=JOB_START(file.name,m.name);
   try{
@@ -2052,7 +2088,7 @@ function view(box){
    }catch(e){console.warn('Could not attach output to Activity:',e)}
    JOBS.end(job,'done')}
   catch(e){const cx_=e&&e.message=='Cancelled.';console.error(e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
-  busy=false;job=null;q('go').disabled=false;q('model').disabled=false;q('cancel').hidden=true;redraw();caption()}
+  busy=false;job=null;q('go').disabled=false;q('model').disabled=false;mdd.sync();q('cancel').hidden=true;redraw();caption()}
  const JOB_START=(f,mn)=>JOBS.start('AI Upscale: '+mn,f,()=>{cancel=true});
 }
 return{view}})();
@@ -2060,12 +2096,12 @@ add({id:'ai-upscale-real-esrgan',c:'image',n:'AI Upscale (Real-ESRGAN)',d:'Pick 
 
 /* ================= control styling ================= */
 (()=>{const fill=r=>r.style.setProperty('--p',((r.value-(+r.min||0))/(((r.max===''?100:+r.max)-(+r.min||0))||1)*100)+'%');
- function open(s){if(s.disabled)return;const d=document.createElement('dialog');d.className='sheet';
+ function open(s){if(s.disabled||s.hidden)return;const d=document.createElement('dialog');d.className='sheet';
   [...s.options].forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.textContent=o.textContent;b.disabled=o.disabled;b.setAttribute('aria-selected',i==s.selectedIndex);
    b.onclick=()=>{s.selectedIndex=i;d.close();s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))};d.append(b)});
   d.onclick=e=>{if(e.target==d)d.close()};d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
  function scan(){document.querySelectorAll('input[type=range]').forEach(fill);
-  document.querySelectorAll('select').forEach(s=>{if(s.parentNode.classList.contains('dd'))return;const w=document.createElement('span');w.className='dd';s.before(w);w.append(s);
+  document.querySelectorAll('select').forEach(s=>{if(s.hidden||s.parentNode.classList.contains('dd'))return;const w=document.createElement('span');w.className='dd';s.before(w);w.append(s);
    w.onclick=e=>{e.preventDefault();open(s)};s.onkeydown=e=>{if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(s)}}})}
  document.addEventListener('input',e=>{if(e.target.type=='range')fill(e.target)});
  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()})();

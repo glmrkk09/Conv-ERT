@@ -1783,6 +1783,11 @@ const MODELS={
  lsdir:{name:'4x LSDIR Compact',rank:7,tag:'#7 clean sources only',file:'4xLSDIRCompact.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
   desc:'Tiny compact photo model for clean images (no compression damage or noise). Use the C version for web photos.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
   ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,16],webgpu:[192,16]}}};
+/* FP16 twins: each *_fp16.onnx in ./models is half the size and faster on GPUs with shader-f16. They are hidden from the picker and picked automatically by pickModel. */
+for(const k of['general','anime','clearreality','nomos8k','nomos2x','webphoto','lsdirc','lsdir']){const b=MODELS[k];
+ MODELS[k+'16']={...b,name:b.name+' (FP16)',file:b.file.replace(/\.onnx$/,'_fp16.onnx'),fb:undefined,twin:undefined,half:undefined,mb:+(b.mb/2).toFixed(1),hide:1,isHalf:1,ms:{wasm:b.ms.wasm,webgpu:b.ms.webgpu*.6}};b.half=k+'16'}
+MODELS.plus16.file+='?v=2'; /* this file was regenerated under the same name; the query keeps old cached copies from being reused */
+const BADK='cvert.esrgan.badhalf',BADHALF=new Set((()=>{try{return JSON.parse(localStorage.getItem(BADK)||'[]')}catch(e){return[]}})());
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tick=()=>new Promise(r=>setTimeout(r,0)),sleep=ms=>new Promise(r=>setTimeout(r,ms)),
  frame=()=>new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(f);setTimeout(f,120)}); /* waits for a real paint, never stalls in a background tab */
 const BK='cvert.esrgan.bench';
@@ -1796,7 +1801,7 @@ const dispose=t=>{try{t&&t.dispose&&t.dispose()}catch(e){}};
 /* number of passes a model needs for a total factor R (a native 2x model needs 2 passes for 4x; every 4x model needs 1) */
 const passesFor=(m,R)=>Math.max(1,Math.ceil(Math.log(Math.max(R,1.0001))/Math.log(m.scale||4)-1e-6));
 /* routing: <=2x output uses the native 2x twin when it exists; a GPU with shader-f16 prefers the half-size FP16 build */
-const pickModel=(id,R)=>{const m=MODELS[id];if(m.twin&&R<=2.05&&MODELS[m.twin])return m.twin;if(m.half&&gpuInfo&&gpuInfo.ok&&gpuInfo.hasF16&&MODELS[m.half])return m.half;return id};
+const pickModel=(id,R)=>{let k=id;const m=MODELS[k];if(m.twin&&R<=2.05&&MODELS[m.twin])k=m.twin;const h=MODELS[k].half;if(h&&MODELS[h]&&!BADHALF.has(h)&&gpuInfo&&gpuInfo.ok&&gpuInfo.hasF16)return h;return k};
 const benchGet=()=>{try{return JSON.parse(localStorage.getItem(BK)||'{}')}catch(e){return{}}};
 const benchSet=(k,v)=>{try{const o=benchGet();o[k]=v;localStorage.setItem(BK,JSON.stringify(o))}catch(e){}};
 const fmtT=s=>s<60?'about '+Math.max(5,Math.round(s/5)*5)+' s':s<5400?'about '+Math.round(s/60)+' min':'about '+Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
@@ -1886,6 +1891,11 @@ function getSession(id,say){
   sessId=id;return sess})();
  const clear=()=>{sessP=null};sessP.then(clear,clear);
  return sessP}
+async function fp16Ok(){ /* tiny smooth test image: a good model returns finite values near the input brightness, a broken FP16 one returns NaN or black */
+ const n=64,f=new Float32Array(3*n*n);let sum=0;for(let c=0;c<3;c++)for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=.2+.6*(x+y)/(2*n)+.1*((x*7+y*13)%5)/5;f[c*n*n+y*n+x]=v;sum+=v}
+ const t=new ort.Tensor('float32',f,[1,3,n,n]);let r=null;
+ try{r=await sess.run({[sess.inputNames[0]]:t});const d=r[sess.outputNames[0]].data;let s2=0;for(let i=0;i<d.length;i+=7){if(!isFinite(d[i]))return false;s2+=d[i]}return Math.abs(s2/Math.ceil(d.length/7)-sum/f.length)<.15}
+ catch(e){return false}finally{dispose(t);if(r)dispose(r[sess.outputNames[0]])}}
 async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);await s.run({[s.inputNames[0]]:t})}
 async function toWasm(){sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});ep='wasm'}
 async function releaseEngine(){ /* frees the GPU session + model weights; call when leaving the tool, not mid-job */
@@ -1944,10 +1954,10 @@ function workArea(dims,S,OV){let t=0;for(let k=0;k<dims.length-1;k++){const[sw,s
 function view(box){
  const rng=(id,l,v)=>`<label class="fld rng"><span>${l}<b id="v_es_${id}">${v}</b></span><input type="range" id="es_${id}" min="0" max="100" value="${v}"></label>`;
  box.innerHTML=`<div class="panel enh"><label class="drop" id="es_dz"><input type="file" id="es_file" accept="image/*,.svg"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose an image</b><span>or drop it here</span><small id="es_name"></small></label>
- <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
+ <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b14</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b15</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
@@ -1970,7 +1980,7 @@ function view(box){
  /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
  const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
   mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3?'★ ':''}${esc(m.tag)} · ${m.mb} MB · ${m.speed}</small></div>`;
- mlist.innerHTML=Object.entries(MODELS).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('');
+ mlist.innerHTML=Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('');
  const mdd={
   draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<svg class="mchev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';for(const b of mlist.children)b.classList.toggle('sel',b.dataset.k==msel.value)},
   sync(){mbtn.classList.toggle('off',msel.disabled);if(msel.disabled)mlist.hidden=true},
@@ -2031,7 +2041,9 @@ function view(box){
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
    const LG=lagCfg(),fR=(()=>{const ic=+q('in').value,le=Math.max(w0,h0);return ic&&le>ic?ic/le:1})(),rid=pickModel(mid,R/fR);
    if(rid!=mid){try{await getSession(rid,say);mid=rid;m=MODELS[rid]}catch(e){console.warn('Routed model unavailable, keeping the selected one:',e);say(MODELS[rid].name+' not found in ./models, using '+m.name+' instead.',1)}}
-   await getSession(mid,say);PASSES=passesFor(m,R/fR);
+   await getSession(mid,say);
+   if(m.isHalf&&!(ep=='webgpu'&&await fp16Ok())){const bad=mid,bid=mid.replace(/16$/,'');BADHALF.add(bad);try{localStorage.setItem(BADK,JSON.stringify([...BADHALF]))}catch(e){}console.warn('FP16 model gave a bad result, using full precision:',bad);say(m.name+' did not work on this GPU, using full precision.',1);mid=bid;m=MODELS[mid];await getSession(mid,say)}
+   PASSES=passesFor(m,R/fR);
    const[S,OV]=liveTile(m,ep,LG.cap),EDGE=Math.max(3,Math.round(OV/4));
    /* The tile grid below always runs over whatever pixel buffer we hand it - a large original is what actually
       drives the long run times (cost scales with area), independent of GPU/CPU. If the person capped the AI

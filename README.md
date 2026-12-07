@@ -18,23 +18,23 @@ No uploads. No accounts. No server. One single `index.html`.
 > **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
 
 > [!WARNING]
-> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#-licenses).
+> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#licenses).
 
 ---
 
 ## Contents
 
-- [Features](#-features)
-- [AI models](#-ai-models)
+- [Features](#features)
+- [AI models](#ai-models)
   - [Remove background](#1-remove-background-image)
   - [AI Upscale](#2-ai-upscale)
   - [Video background remove](#3-video-background-remove)
   - [Image to text (OCR)](#4-image-to-text-ocr)
-- [The models folder](#-the-models-folder)
-- [Usage](#-usage)
-- [Browser and device notes](#-browser-and-device-notes)
-- [Libraries](#-libraries)
-- [Licenses](#-licenses)
+- [The models folder](#the-models-folder)
+- [Usage](#usage)
+- [Browser and device notes](#browser-and-device-notes)
+- [Libraries](#libraries)
+- [Licenses](#licenses)
 
 ---
 

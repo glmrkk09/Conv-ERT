@@ -412,6 +412,25 @@ input[type=number],input[type=text],select{border-radius:14px;min-height:44px}
 .mmr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:space-between;padding:11px 0;border-top:1px solid var(--ln)}.mmr>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}.mmr b{font-size:14px;overflow-wrap:anywhere}
 .mmb{font-size:12px;font-weight:600}.mmb.ok{color:#2fb344}.mmb.site{color:#4aa8e0}.mmb.no{color:var(--mu)}.mmh{flex:1 1 100%;max-width:100%;box-sizing:border-box;font-size:11.5px;line-height:1.4;color:var(--mu);text-align:left;overflow-wrap:anywhere;word-break:break-word;background:var(--bg);border:1px dashed var(--ln2);border-radius:8px;padding:5px 9px}
 .mmp{height:5px;border-radius:3px;background:var(--ln);overflow:hidden}.mmp i{display:block;height:100%;background:var(--ac)}.mmn{display:block;color:var(--mu);font-size:12px;padding:10px 0 14px}
+.lcp{margin-top:14px;padding:14px}
+.lch{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.lcc{margin-left:auto;font-size:12.5px;color:var(--mu)}
+.lcb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.lcb .chip{padding:6px 12px;font-size:13px}
+.lcb input{flex:1 1 130px;min-width:0;padding:6px 12px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:13px}
+.lco{height:320px;overflow:auto;background:#07080a;border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;overscroll-behavior:contain}
+.lr{white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0}
+.lr.V{color:#8b949e}.lr.D{color:#79c0ff}.lr.I{color:#d7dae0}.lr.W{color:#f5c542}.lr.E{color:#ff6b6b;font-weight:600}
+
+dialog.about .atabs button{padding-left:2px;padding-right:2px;font-size:13px}
+.lgh{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mu);margin:2px 0 8px}
+.lgb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+dialog.about .lgc{padding:7px 13px;border-radius:999px;border:1px solid var(--ln2);background:var(--bg);color:var(--mu);font-size:13px;font-weight:600}
+dialog.about .lgc[aria-pressed=true]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.lgq{width:100%;box-sizing:border-box;margin-bottom:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--ln2);background:var(--bg);color:var(--tx);font-size:13.5px}
+.lgo{height:min(42vh,340px);overflow:auto;background:#07080a;border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;overscroll-behavior:contain}
+.lgo .lr{white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0;color:#d7dae0}
+.lgo .lr.V{color:#8b949e}.lgo .lr.D{color:#79c0ff}.lgo .lr.W{color:#f5c542}.lgo .lr.E{color:#ff6b6b;font-weight:600}
 </style>
 <style id="ux2">
 /* ===== UX2: refined buttons, sliders, switches, segmented controls ===== */
@@ -541,6 +560,40 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 .fnote{max-width:460px;margin:0 auto;display:grid;gap:10px;text-align:center}
 .fnote p{margin:0}
 </style>
+<script>
+/* Logcat: captures console output, uncaught errors, failed resource loads and every upscaler step. Ring buffer of 4000 lines. */
+(()=>{
+const MAX=4000,buf=[],subs=new Set(),counts={V:0,D:0,I:0,W:0,E:0},orig={log:console.log,info:console.info,warn:console.warn,error:console.error,debug:console.debug};
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const ts=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'.'+pad(d.getMilliseconds(),3)};
+const str=a=>{if(a instanceof Error)return a.stack||(a.name+': '+a.message);if(typeof a=='string')return a;if(a===undefined)return 'undefined';try{const s=JSON.stringify(a);return s===undefined?String(a):s}catch(e){return String(a)}};
+const ping=r=>subs.forEach(f=>{try{f(r)}catch(e){}});
+const push=(l,g,args)=>{let m=args.map(str).join(' ');if(m.length>3000)m=m.slice(0,3000)+'...';const r={t:Date.now(),l,g,m};buf.push(r);counts[l]++;if(buf.length>MAX)counts[buf.shift().l]--;ping(r);return r};
+const mirror=(l,g,a)=>{try{(l=='E'?orig.error:l=='W'?orig.warn:orig.log).call(console,'['+g+']',...a)}catch(e){}};
+let lastKey='',lastB=-1;
+const L={all:()=>buf,counts,
+ fmt:r=>ts(r.t)+' '+r.l+'/'+r.g+': '+r.m,
+ text:()=>buf.map(L.fmt).join('\n'),
+ clear(){buf.length=0;for(const k in counts)counts[k]=0;ping(null)},
+ sub(f){subs.add(f);return()=>subs.delete(f)},
+ mem:()=>performance.memory?('JS heap '+Math.round(performance.memory.usedJSHeapSize/1048576)+'/'+Math.round(performance.memory.jsHeapSizeLimit/1048576)+' MB'):'',
+ /* status-line messages; download percentages are logged once per 10% instead of on every chunk */
+ say(l,g,t){const m=/(\d{1,3})%\s*$/.exec(t);if(m){const k=t.replace(/\d{1,3}%\s*$/,''),b=Math.floor(+m[1]/10);if(k==lastKey&&b==lastB&&+m[1]<100)return;lastKey=k;lastB=b}L[l.toLowerCase()](g,t)}};
+for(const [k,l] of [['v','V'],['d','D'],['i','I'],['w','W'],['e','E']])L[k]=(g,...a)=>{push(l,g,a);mirror(l,g,a)};
+for(const [k,l] of [['log','I'],['info','I'],['debug','D'],['warn','W'],['error','E']])console[k]=function(...a){orig[k].apply(console,a);try{push(l,'console',a)}catch(e){}};
+addEventListener('error',e=>{const t=e.target;if(t&&t!==window&&(t.src||t.href))push('E','RESOURCE',['Failed to load '+(t.src||t.href)]);else push('E','JS',[(e.message||'Error')+' ('+String(e.filename||'?').split('/').pop()+':'+e.lineno+':'+e.colno+')'])},true);
+addEventListener('unhandledrejection',e=>push('E','PROMISE',['Unhandled rejection: ',e.reason]));
+/* network log: every fetch() in every tool (URL, status, size, time to first byte) */
+const _f=window.fetch;
+if(_f)window.fetch=function(i,o){let u;try{u=typeof i=='string'?i:(i&&i.url)||String(i)}catch(e){u='?'}
+ if(/^(blob:|data:)/.test(u))return _f.apply(this,arguments);
+ const m=String((o&&o.method)||(i&&i.method)||'GET').toUpperCase(),t0=performance.now(),s=u.length>140?u.slice(0,140)+'...':u;
+ return _f.apply(this,arguments).then(r=>{const len=+r.headers.get('content-length');L[r.ok?'d':'w']('NET',m+' '+s+' -> '+r.status+(len?' ('+(len/1048576).toFixed(2)+' MB)':'')+' in '+Math.round(performance.now()-t0)+' ms');return r},e=>{L[e&&e.name=='AbortError'?'w':'e']('NET',m+' '+s+' failed: '+(e&&e.message||e));throw e})};
+window.LOG=L;
+L.i('SYS',navigator.userAgent);
+L.i('SYS','cores='+(navigator.hardwareConcurrency||'?')+' | memory~'+(navigator.deviceMemory||'?')+' GB | screen '+screen.width+'x'+screen.height+' @'+(devicePixelRatio||1)+'x | crossOriginIsolated='+!!self.crossOriginIsolated+' | secureContext='+!!self.isSecureContext+' | WebGPU='+!!navigator.gpu+' | online='+navigator.onLine);
+})();
+</script>
 </head>
 <body>
 <div class="top"><div class="bar"><a class="logo" href="#"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h12m-3.5-3.5L17 9l-3.5 3.5"/><path d="M19 15H7m3.5-3.5L7 15l3.5 3.5"/></svg></span>Conv;ERT</a><div class="hr"><button class="hbtn ico" id="aboutbtn" type="button" aria-label="About, copyright and licenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button><span class="pill"><i></i>Runs on your device</span><button class="hbtn" id="hist" type="button" aria-label="Open activity"><i class="dot" id="hdot"></i>Activity<b id="hcount" hidden>0</b></button></div></div></div>
@@ -558,7 +611,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 
 <dialog class="sheet about" id="about" aria-label="About and licenses">
 <div class="ah"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h12m-3.5-3.5L17 9l-3.5 3.5"/><path d="M19 15H7m3.5-3.5L7 15l3.5 3.5"/></svg></span><div class="at2"><h2>Conv;ERT</h2><small>Edge Runtime Toolkit</small></div><button class="ax" id="aboutx" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<div class="seg atabs"><button type="button" data-t="a" aria-pressed="true">About</button><button type="button" data-t="l" aria-pressed="false">Libraries</button><button type="button" data-t="m" aria-pressed="false">AI models</button></div>
+<div class="seg atabs"><button type="button" data-t="a" aria-pressed="true">About</button><button type="button" data-t="l" aria-pressed="false">Libraries</button><button type="button" data-t="m" aria-pressed="false">AI models</button><button type="button" data-t="g" aria-pressed="false">Logcat</button></div>
 <div class="abody">
 <div class="ap" data-p="a">
 <div class="acard"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Private by design</b><p>Free converters that run in your browser. Your files are processed on your device and are never uploaded.</p></div></div>
@@ -568,6 +621,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 </div>
 <div class="ap" data-p="l" hidden><ul class="ll"><li><div><b>ONNX Runtime Web</b><small>Runs the AI models</small></div><em class="lic ok">MIT</em></li><li><div><b>Transformers.js</b><small>AI engine</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Tesseract.js</b><small>Reads text from photos (OCR)</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>PDF.js</b><small>Reads PDF files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>pdf-lib</b><small>Edits PDF files</small></div><em class="lic ok">MIT</em></li><li><div><b>docx</b><small>Makes Word files</small></div><em class="lic ok">MIT</em></li><li><div><b>mammoth</b><small>Word to HTML and text</small></div><em class="lic ok">BSD-2-Clause</em></li><li><div><b>SheetJS</b><small>Excel files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>js-yaml, marked</b><small>YAML and Markdown</small></div><em class="lic ok">MIT</em></li><li><div><b>qrcode-generator</b><small>QR codes</small></div><em class="lic ok">MIT</em></li><li><div><b>mp4-muxer, fflate</b><small>MP4 video and ZIP</small></div><em class="lic ok">MIT</em></li><li><div><b>heic2any</b><small>HEIC photos</small></div><em class="lic ok">MIT</em></li><li><div><b>jSquash AVIF</b><small>AVIF images</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>lamejs</b><small>MP3 encoding</small></div><em class="lic warn">LGPL-3.0</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Licenses are listed to the best of our knowledge. Check each project&rsquo;s page for exact terms, especially before commercial use.</small></div>
 <div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; Medium</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>BiRefNet Lite 512</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>BiRefNet Lite 2K</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
+<div class="ap" data-p="g" hidden>
+<div class="lgh"><span id="lg_cnt">0 errors, 0 warnings</span><span class="lgs">live · all tools</span></div>
+<div class="lgb" id="lg_bar"><button type="button" class="lgc" data-l="0" aria-pressed="true">All</button><button type="button" class="lgc" data-l="2" aria-pressed="false">Info</button><button type="button" class="lgc" data-l="3" aria-pressed="false">Warn</button><button type="button" class="lgc" data-l="4" aria-pressed="false">Errors</button></div>
+<input id="lg_q" class="lgq" type="search" placeholder="Filter text" autocomplete="off" aria-label="Filter log">
+<div class="lgb"><button type="button" class="lgc" id="lg_copy">Copy</button><button type="button" class="lgc" id="lg_save">Save .txt</button><button type="button" class="lgc" id="lg_clr">Clear</button></div>
+<div class="lgo" id="lg_out" role="log" aria-live="off"></div>
+</div>
 </div>
 </dialog>
 <main class="wrap" id="tool" hidden></main>
@@ -586,13 +646,13 @@ try{(JSON.parse(localStorage.getItem(KEY)||'[]')).forEach(j=>{if(j.status=='runn
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60).map(j=>({id:j.id,tool:j.tool,label:j.label,status:j.status,t0:j.t0,t1:j.t1,err:j.err,outs:(j.outs||[]).map(o=>({name:o.name,size:o.size}))}))))}catch(e){}};
 const emit=()=>{save();subs.forEach(f=>f())};
 O.sub=f=>subs.add(f);
-O.start=(tool,label,onCancel)=>{const j={id:Date.now().toString(36)+(uid++),tool,label,status:'running',t0:Date.now(),outs:[],onCancel};list.unshift(j);O.cur=j;emit();return j};
-O.end=(j,st,err)=>{if(!j||j.status!='running')return;j.status=st;j.t1=Date.now();if(err)j.err=String(err.message||err);j.onCancel=null;if(O.cur===j)O.cur=null;emit()};
-O.cancel=j=>{if(j.status!='running')return;const f=j.onCancel;j.onCancel=null;j.status='cancelled';j.t1=Date.now();emit();try{f&&f()}catch(e){}};
+O.start=(tool,label,onCancel)=>{const j={id:Date.now().toString(36)+(uid++),tool,label,status:'running',t0:Date.now(),outs:[],onCancel};list.unshift(j);O.cur=j;LOG.i('JOB','Started: '+tool+' - '+label);emit();return j};
+O.end=(j,st,err)=>{if(!j||j.status!='running')return;j.status=st;j.t1=Date.now();if(err)j.err=String(err.message||err);LOG[st=='failed'?'e':st=='done'?'i':'w']('JOB',j.tool+' '+st+' after '+((j.t1-j.t0)/1000).toFixed(1)+' s'+(err?': '+String(err.message||err):''));j.onCancel=null;if(O.cur===j)O.cur=null;emit()};
+O.cancel=j=>{if(j.status!='running')return;const f=j.onCancel;j.onCancel=null;j.status='cancelled';j.t1=Date.now();LOG.w('JOB',j.tool+' cancelled by user');emit();try{f&&f()}catch(e){}};
 O.remove=j=>{O.cancel(j);(j.outs||[]).forEach(o=>o.url&&URL.revokeObjectURL(o.url));const i=list.indexOf(j);if(i>=0)list.splice(i,1);if(O.cur===j)O.cur=null;emit()};
 O.clear=()=>{list.filter(j=>j.status!='running').forEach(j=>(j.outs||[]).forEach(o=>o.url&&URL.revokeObjectURL(o.url)));for(let i=list.length;i--;)if(list[i].status!='running')list.splice(i,1);emit()};
 O.dead=()=>!!(O.cur&&O.cur.status=='cancelled');
-O.addOut=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;j.outs.push({name,size:blob.size,url:URL.createObjectURL(blob)});emit()};
+O.addOut=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;j.outs.push({name,size:blob.size,url:URL.createObjectURL(blob)});LOG.i('JOB','Output ready: '+name+' ('+(blob.size/1048576).toFixed(2)+' MB)');emit()};
 /* run fn as a tracked job; Cancel frees the screen right away and drops any late result */
 O.run=async(tool,label,fn)=>{let stop;const gate=new Promise((_,no)=>{stop=()=>no(new Error('Cancelled.'))}),j=O.start(tool,label,stop);
  try{const r=await Promise.race([fn(j),gate]);O.end(j,'done');return r}catch(e){O.end(j,j.status=='cancelled'?'cancelled':'failed',e);throw e}finally{if(O.cur===j)O.cur=null}};
@@ -600,7 +660,7 @@ return O})();
 const CDN='https://cdn.jsdelivr.net/npm/';
 const base=n=>n.replace(/\.[^.]+$/,'');
 const CATS={media:['Video & Audio',20],image:['Image',150],pdf:['PDF & Docs',355],dev:['Design to Code',260],data:['Data',190],text:['Text',45],unit:['Units & Money',320],files:['Files & Archives',210],work:['Work & Office',165]};
-const load=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Could not load a required library. Check your connection.'));document.head.appendChild(s)});
+const load=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');const tl=performance.now();LOG.i('LIB','Loading '+u);s.src=u;s.onload=()=>{LOG.i('LIB','Loaded '+u.split('/').slice(-2).join('/')+' in '+Math.round(performance.now()-tl)+' ms');ok()};s.onerror=()=>{LOG.e('LIB','Failed to load '+u);no(new Error('Could not load a required library. Check your connection.'))};document.head.appendChild(s)});
 const status=(p,t)=>{const g=$('#pg');if(g){g.hidden=false;g.value=p}if(t!=null&&$('#st'))$('#st').textContent=t};
 function lightbox(src){const o=document.createElement('div');o.className='lb';o.innerHTML=`<button aria-label="Close">\u2715</button><img src="${src}" alt="">`;
  const close=()=>o.remove();o.onclick=close;o.querySelector('img').onclick=e=>e.stopPropagation();o.querySelector('button').onclick=close;
@@ -2155,7 +2215,7 @@ const IS_MOBILE=!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/An
 const LAG={smooth:{duty:.5,yield:25,cap:128},balanced:{duty:.75,yield:10,cap:192},fast:{duty:1,yield:0,cap:256}},MOBILE_TILE=160;
 /* Tiling. GPU tiles are 256 px (384 px on desktops with 8 GB+ RAM) so a 736x736 image is 9 dispatches, not ~49.
    8 px of overlap is enough for the feathered blend to hide seams. cap/MOBILE_TILE above now only apply to the CPU (WASM) path. */
-const TILE_PAD=8,TILE_PAD_HR=24,TARGET_SECS=120,TILE_GPU=256,TILE_GPU_BIG=384,BIG_DEV=!IS_MOBILE&&(navigator.deviceMemory||8)>=8;
+const TILE_PAD=8,TILE_PAD_HR=24,TARGET_SECS=60,TILE_GPU=256,TILE_GPU_BIG=384,BIG_DEV=!IS_MOBILE&&(navigator.deviceMemory||8)>=8;
 const dispose=t=>{try{t&&t.dispose&&t.dispose()}catch(e){}};
 /* session options: full graph optimisation, no CPU arena / memory-pattern planning (saves RAM on phones), and on the GPU
    the outputs stay in GPU buffers so no tile is downloaded */
@@ -2171,7 +2231,9 @@ let sess=null,sessP=null,sessId='',ep='',modelBuf=null,gpuOK=null,gpuInfo=null,e
 /* Probe WebGPU for real: requestAdapter() succeeding only means *a* GPU exists, not that onnxruntime-web
    can actually create a working session on it. We keep the adapter's limits/features so we can (a) explain
    a failure instead of silently eating it, and (b) shrink tiles on adapters with small buffer limits. */
-async function pickGpuAdapter(){
+function logGpu(i){try{if(i.ok)LOG.i('GPU','WebGPU adapter OK: '+String(i.desc||'unknown')+' | shader-f16='+!!i.hasF16+(i.limits?' | maxBuffer='+Math.round(i.limits.maxBufferSize/1048576)+' MB, maxStorageBuffer='+Math.round(i.limits.maxStorageBufferBindingSize/1048576)+' MB':''));else LOG.w('GPU','WebGPU not usable, CPU (WASM) will be used: '+JSON.stringify(i,(k,v)=>k=='adapter'||k=='limits'?undefined:v))}catch(e){}}
+async function pickGpuAdapter(){const had=!!gpuInfo,i=await pickGpuAdapter0();if(!had)logGpu(i);return i}
+async function pickGpuAdapter0(){
  if(gpuInfo)return gpuInfo;
  if(!navigator.gpu){gpuInfo={ok:false,reason:'navigator.gpu is undefined (this browser/OS build has no WebGPU).'};return gpuInfo}
  try{
@@ -2202,7 +2264,7 @@ function liveTile(m,e,k,pref){
 async function fetchModel(m,say){
  const urls=['models/'+m.file].concat(m.fb?[m.fb]:[]);let cache=null;
  try{cache=await caches.open('cvert-esrgan-v1')}catch(e){}
- for(const u of urls){try{if(cache){const c=await cache.match(u);if(c)return new Uint8Array(await c.arrayBuffer())}}catch(e){}}
+ for(const u of urls){try{if(cache){const c=await cache.match(u);if(c){LOG.i('MODEL','Cache hit: '+u);return new Uint8Array(await c.arrayBuffer())}}}catch(e){}}
  let last=null;
  for(const u of urls){
   try{say(`Downloading ${m.name} (${m.mb} MB, first use only)...`);
@@ -2212,9 +2274,9 @@ async function fetchModel(m,say){
     for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;say(`Downloading ${m.name}: ${Math.min(99,Math.round(got/total*100))}%`)}
     buf=new Uint8Array(got);let o=0;for(const x of parts){buf.set(x,o);o+=x.length}}
    else buf=new Uint8Array(await r.arrayBuffer());
-   if(buf.length<5e5)throw new Error('file too small');
+   if(buf.length<5e5)throw new Error('file too small');LOG.i('MODEL','Downloaded '+u+' ('+(buf.length/1048576).toFixed(1)+' MB)');
    try{if(cache)await cache.put(u,new Response(buf))}catch(e){}
-   return buf}catch(e){last=e}}
+   return buf}catch(e){last=e;LOG.w('MODEL','Download failed: '+u+' ('+(e&&e.message||e)+')')}}
  throw new Error(`Could not load ${m.name} (${last&&last.message}). Upload models/${m.file} next to the HTML on your site${m.mb>25?' (GitHub web upload stops at 25 MB, use git push for this one)':''}.`)}
 function getSession(id,say){
  if(sess&&sessId==id)return Promise.resolve(sess);
@@ -2222,12 +2284,12 @@ function getSession(id,say){
  const m=MODELS[id];
  sessP=(async()=>{
   if(sess){try{await sess.release()}catch(e){}sess=null;modelBuf=null}
-  say('Loading AI engine...');
-  await load(ORT_BASE+'ort.webgpu.min.js');
+  say('Loading AI engine...');const tL=performance.now();LOG.i('ENGINE','Loading onnxruntime-web 1.20.1 (WebGPU build)');
+  await load(ORT_BASE+'ort.webgpu.min.js');LOG.i('ENGINE','Runtime loaded in '+Math.round(performance.now()-tL)+' ms');
   if(!window.ort)throw new Error('Could not start the AI engine.');
-  ort.env.logLevel='error';ort.env.wasm.wasmPaths=ORT_BASE;
-  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
-  modelBuf=await fetchModel(m,say);
+  ort.env.logLevel='warning';ort.env.wasm.wasmPaths=ORT_BASE;
+  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;LOG.i('ENGINE','CPU threads='+ort.env.wasm.numThreads+(self.crossOriginIsolated?'':' (page is not cross-origin isolated, so the CPU engine is single-threaded; see COOP/COEP headers)'));
+  const tM=performance.now();modelBuf=await fetchModel(m,say);LOG.i('MODEL',m.name+' ready: '+(modelBuf.length/1048576).toFixed(1)+' MB in '+Math.round(performance.now()-tM)+' ms');
   say('Preparing model...');
   const info=await pickGpuAdapter();gpuOK=info.ok;
   if(gpuOK)ort.env.wasm.numThreads=1; /* WebGPU active: spare RAM */
@@ -2243,7 +2305,7 @@ function getSession(id,say){
   if(gpuOK){
    try{
     sess=await mk([{name:'webgpu',deviceType:'gpu',powerPreference:'high-performance',preferredLayout:'NHWC'}]);
-    await warmup(sess); /* forces shader compile + first buffer alloc now, not 10 tiles into the job */
+    const tW=performance.now();await warmup(sess);LOG.i('ENGINE','WebGPU warm-up (shader compile) took '+Math.round(performance.now()-tW)+' ms');
     ep='webgpu';
     await gpuStitchInit()
    }catch(e){
@@ -2259,7 +2321,7 @@ function getSession(id,say){
    say(`WebGPU not available (${epWarn}). Running on CPU (WASM).`,1);
    sess=await mkCpu();ep='wasm'
   }
-  sessId=id;return sess})();
+  sessId=id;LOG.i('ENGINE','Session '+id+' is running on '+(ep=='webgpu'?'the GPU (WebGPU)':'the CPU (WASM)'));return sess})();
  const clear=()=>{sessP=null};sessP.then(clear,clear);
  return sessP}
 async function fp16Ok(){ /* tiny smooth test image: a good model returns finite values near the input brightness, a broken FP16 one returns NaN or black */
@@ -2268,7 +2330,7 @@ async function fp16Ok(){ /* tiny smooth test image: a good model returns finite 
  try{r=await sess.run({[sess.inputNames[0]]:t});const d=await r[sess.outputNames[0]].getData();let s2=0; /* getData(): the output may live on the GPU */for(let i=0;i<d.length;i+=7){if(!isFinite(d[i]))return false;s2+=d[i]}return Math.abs(s2/Math.ceil(d.length/7)-sum/f.length)<.15}
  catch(e){return false}finally{dispose(t);if(r)dispose(r[sess.outputNames[0]])}}
 async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);try{const r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k])}finally{dispose(t)}}
-async function toWasm(){sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],...sessOpts(false)});ep='wasm'}
+async function toWasm(){LOG.w('ENGINE','Switching this job to the CPU (WASM engine)');try{if(sess)await sess.release()}catch(e){LOG.w('ENGINE','Could not release the GPU session:',e)}sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],...sessOpts(false)});ep='wasm'}
 async function releaseEngine(){ /* frees the GPU session + model weights; call when leaving the tool, not mid-job */
  try{if(sessP)await sessP.catch(()=>{})}catch(e){}
  if(sess){try{await sess.release()}catch(e){}sess=null}
@@ -2318,11 +2380,11 @@ async function gpuStitchInit(){
  try{if(localStorage.getItem(NSK))return}catch(e){}
  try{
   const d=await ort.env.webgpu.device;if(!d)return;
-  if(GPUC.dev!==d){GPUC.dev=d;GPUC.pipe=null;
+  if(GPUC.dev!==d){GPUC.dev=d;GPUC.pipe=null;try{d.addEventListener('uncapturederror',ev=>LOG.e('GPU','Uncaptured WebGPU error: '+(ev.error&&ev.error.message||ev.error)));d.lost.then(i=>LOG.e('GPU','GPU device lost: '+i.reason+' '+i.message))}catch(e){}
    GPUC.pipe=await d.createComputePipelineAsync({layout:'auto',compute:{module:d.createShaderModule({code:STITCH_WGSL}),entryPoint:'main'}});
    GPUC.ubuf=d.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})}
   if(!GPUC.fsess)GPUC.fsess=await ort.InferenceSession.create(ABS_ONNX,{executionProviders:['webgpu']});
-  await gpuFence();GPUC.ok=true
+  await gpuFence();GPUC.ok=true;LOG.i('GPU','GPU tile compositor ready: tiles are stitched on the GPU')
  }catch(e){console.warn('GPU stitching unavailable, stitching tiles on the CPU instead:',e)}}
 async function gpuFence(){const s=GPUC.fsess,t=new ort.Tensor('float32',new Float32Array(4),[4]);try{const r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k])}finally{dispose(t)}}
 async function gpuDst(w,h){ /* one RGBA8 buffer for the whole pass output; null if it will not fit, so the CPU path is used */
@@ -2360,7 +2422,7 @@ async function runTile(src,sw,x0,y0,tw,th){
     Only the first GPU tile of a job is downloaded for this check; the rest stay on the GPU (the end-of-job check still runs). */
  if(used=='webgpu'&&!gpuChecked){const d=await r[on].getData();let s=0,c=0,bad=false;for(let i=0;i<d.length;i+=11){const v=d[i];if(!isFinite(v)){bad=true;break}s+=v;c++}
   if(bad||Math.abs(s/c-si/ci)>.25){dispose(r[on]);epWarn='the GPU returned a blank picture, so the CPU is used';console.warn(epWarn);if(ep=='webgpu')await toWasm();return runTile(src,sw,x0,y0,tw,th)}
-  gpuChecked=true}
+  gpuChecked=true;LOG.i('GPU','First-tile sanity check passed')}
  return r[on]}
 function toImage(d,ow,oh){const n=ow*oh,im=new ImageData(ow,oh),p=im.data;
  for(let i=0,j=0;i<n;i++,j+=4){p[j]=d[i]*255;p[j+1]=d[n+i]*255;p[j+2]=d[2*n+i]*255;p[j+3]=255}return im}
@@ -2406,10 +2468,10 @@ function view(box){
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b20</span></div>
- <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
+ <div class="fields" style="margin-top:12px">${rng('dn','Denoise',0)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
- <label class="fld"><span>AI input size</span><select id="es_in"><option value="auto" selected>Auto: finish in about 2 minutes</option><option value="0">Full resolution</option><option value="-0.75">75% size: about 2x faster</option><option value="-0.5">Half size: about 4x faster, softer</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
+ <label class="fld"><span>AI input size</span><select id="es_in"><option value="auto" selected>Auto: finish in about 1 minute</option><option value="0">Full resolution</option><option value="-0.75">75% size: about 2x faster</option><option value="-0.5">Half size: about 4x faster, softer</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
  <label class="fld"><span>GPU tile size</span><select id="es_tile"><option value="0" selected>Auto (${BIG_DEV?TILE_GPU_BIG:TILE_GPU} px)</option><option value="256">256 px</option><option value="384">384 px: desktop / high RAM</option></select></label>
  <label class="fld"><span>Export format</span><select id="es_fmt"><option value="png" selected>PNG</option><option value="webp">WebP</option></select></label>
  ${rng('q','WebP quality',92)}</div>
@@ -2420,10 +2482,10 @@ function view(box){
  <div class="row" style="margin-top:12px;align-items:center"><span class="vzt" id="es_info"></span><button class="btn" type="button" id="es_zoom" style="margin-left:auto">View at 100%</button></div>
  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn big" type="button" id="es_dl" disabled>Download upscaled</button><a class="btn" id="es_orig" download>Original (untouched)</a></div></div></div>`;
  const q=id=>box.querySelector('#es_'+id),cv=q('v'),cx=cv.getContext('2d'),inner=q('inner'),line=q('line'),
-  say=(t,err)=>{q('st').innerHTML=err?'<span class="err">'+esc(t)+'</span>':esc(t)},
+  say=(t,err,quiet)=>{if(!quiet&&t)LOG.say(err?'E':'I','UI',t);q('st').innerHTML=err?'<span class="err">'+esc(t)+'</span>':esc(t)},
   setBar=p=>{q('barw').hidden=false;q('bar').style.width=clamp(p*100,0,100).toFixed(1)+'%'};
  const cb=document.createElement('canvas'),ca=document.createElement('canvas');
- let file=null,origImg=null,origUrl=null,busy=false,cancel=false,tw=0,th=0,split=50,drag=false,zoomed=false,raf=0,done=false,job=null;
+ let lastBlob=null,lastKey='',file=null,origImg=null,origUrl=null,busy=false,cancel=false,tw=0,th=0,split=50,drag=false,zoomed=false,raf=0,done=false,job=null;
  /* ---- model caption: power, CPU/GPU need, passes, time estimate ---- */
  const lagCfg=()=>LAG[q('lag').value]||LAG.smooth;
  const inVal=(id,w0,h0,R,e)=>{const v=q('in').value;if(v!='auto')return+v;
@@ -2461,11 +2523,11 @@ function view(box){
   <div><b>Estimated time:</b> ${est}</div>${heavyOnMobile?`<div class="warn"><b>Heads up:</b> this is the heaviest model and can make a phone GPU run hot and the whole device feel laggy while it works. General x4v3 (1 pass, much lighter) or the FP16 version of this model are kinder to a phone - worth trying first if the lag bothers you.</div>`:''}`}
  for(const id of['model','sc','cap','in','lag','tile'])q(id).addEventListener('change',caption);
  q('dn').addEventListener('input',caption);
- q('lag').value=IS_MOBILE?'balanced':'fast';mdd.draw();caption();
+ q('lag').value='fast';mdd.draw();caption();
  (async()=>{const info=await pickGpuAdapter();gpuOK=info.ok;caption()})();
  const draw=()=>{raf=0;if(!tw)return;const s=Math.round(split/100*tw);if(done){if(s>0)cx.drawImage(cb,0,0,s,th,0,0,s,th);if(s<tw)cx.drawImage(ca,s,0,tw-s,th,s,0,tw-s,th)}else cx.drawImage(cb,0,0)};
  const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
- const timer=setInterval(()=>{if(!box.isConnected){cancel=true;if(origUrl)URL.revokeObjectURL(origUrl);clearInterval(timer);releaseEngine()}},1500);
+ const timer=setInterval(()=>{if(!box.isConnected){cancel=true;if(origUrl)URL.revokeObjectURL(origUrl);clearInterval(timer);LOG.i('ENGINE','Left the tool: releasing the AI session and model memory');releaseEngine()}},1500);
  async function setFile(f){if(!f||busy)return;
   try{say('Reading image...');if(origUrl)URL.revokeObjectURL(origUrl);origUrl=URL.createObjectURL(f);file=f;q('name').textContent=f.name;
    origImg=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+f.name));i.src=origUrl});
@@ -2499,20 +2561,22 @@ function view(box){
  q('zoom').onclick=()=>{if(zoomed)return resetZ();const r=q('view').getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,Math.max(2,tw/inner.offsetWidth))};
  q('cancel').onclick=()=>{cancel=true;if(job)JOBS.cancel(job);say('Cancelling...')};
  q('dl').onclick=()=>{const webp=q('fmt').value=='webp',type=webp?'image/webp':'image/png';
-  ca.toBlob(b=>{if(!b)return say('Could not create the image.',1);const ext=b.type=='image/webp'?'webp':'png';
+  const enc=cb2=>{if(lastBlob&&lastKey==type+'|'+q('q').value){LOG.i('EXPORT','Reusing the already-encoded '+type+' ('+(lastBlob.size/1048576).toFixed(1)+' MB), no re-encode');return cb2(lastBlob)}const te=performance.now();ca.toBlob(b=>{LOG.i('EXPORT','Encoded '+type+' in '+Math.round(performance.now()-te)+' ms');cb2(b)},type,+q('q').value/100)};
+  enc(b=>{if(!b)return say('Could not create the image.',1);const ext=b.type=='image/webp'?'webp':'png';
    if(webp&&ext=='png')say('This browser cannot encode WebP, so PNG was saved instead.');
-   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},type,+q('q').value/100)};
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 
- q('go').onclick=async()=>{if(!file||busy)return;busy=true;cancel=false;q('go').disabled=true;q('model').disabled=true;mdd.sync();q('cancel').hidden=false;q('dl').disabled=true;setBar(0);
+ 
+ q('go').onclick=async()=>{if(!file||busy)return;busy=true;cancel=false;lastBlob=null;lastKey='';LOG.i('JOB','--- new upscale job ---');q('go').disabled=true;q('model').disabled=true;mdd.sync();q('cancel').hidden=false;q('dl').disabled=true;setBar(0);
   let mid=q('model').value,m=MODELS[mid],PASSES=1;
   job=JOB_START(file.name,m.name);
   try{
    const w0=origImg.naturalWidth||1024,h0=origImg.naturalHeight||1024,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
    const LG=lagCfg(),fR=inF(inVal(mid,w0,h0,R,guessEp()),Math.max(w0,h0)),rid=pickModel(mid,R/fR);
-   if(rid!=mid){try{await getSession(rid,say);mid=rid;m=MODELS[rid]}catch(e){console.warn('Routed model unavailable, keeping the selected one:',e);say(MODELS[rid].name+' not found in ./models, using '+m.name+' instead.',1)}}
+   if(rid!=mid){LOG.i('MODEL','Auto-routing '+m.name+' -> '+MODELS[rid].name+' for this scale');try{await getSession(rid,say);mid=rid;m=MODELS[rid]}catch(e){console.warn('Routed model unavailable, keeping the selected one:',e);say(MODELS[rid].name+' not found in ./models, using '+m.name+' instead.',1)}}
    let hok=true;try{await getSession(mid,say)}catch(e){if(!m.isHalf)throw e;console.warn('FP16 model failed to load:',e);hok=false}
-   if(m.isHalf&&hok&&!(ep=='webgpu'&&await fp16Ok()))hok=false;
+   if(m.isHalf&&hok&&!(ep=='webgpu'&&await fp16Ok())){hok=false;LOG.w('MODEL','FP16 self-test failed on this GPU; using the full-precision model')}
    if(m.isHalf&&!hok){const bid=mid.replace(/16$/,'');say(m.name+' did not work on this GPU, using the full-precision model.',1);mid=bid;m=MODELS[mid];await getSession(mid,say)}
    PASSES=passesFor(m,R/fR);gpuChecked=false;
    const[S,OV]=liveTile(m,ep,LG.cap,+q('tile').value),EDGE=Math.max(3,Math.round(OV/4));
@@ -2527,11 +2591,12 @@ function view(box){
    else srcData=x0.getImageData(0,0,w0,h0).data;
    let hasAlpha=false;for(let i=3;i<srcData.length;i+=4)if(srcData[i]<255){hasAlpha=true;break}
    const dims=passDims(w1,h1,R2,PASSES),fin=dims[PASSES],total=workArea(dims,S,OV);
+   LOG.i('JOB',file.name+' ('+(file.size/1048576).toFixed(2)+' MB) '+w0+'x'+h0+' -> '+fin[0]+'x'+fin[1]+' | model='+m.name+' | engine='+(ep=='webgpu'?'GPU':'CPU')+' | passes='+PASSES+' | tile='+S+'px overlap='+OV+'px (~'+wins(dims[0][0],S,OV).length*wins(dims[0][1],S,OV).length+' tiles in pass 1) | AI input='+w1+'x'+h1+(f<1?' (downscaled to '+Math.round(f*100)+'%)':'')+' | lag='+q('lag').value+' | denoise='+q('dn').value+(LOG.mem()?' | '+LOG.mem():''));
    const dnW=+q('dn').value>0?total*.05:0,all=total+dnW,t0=performance.now();let doneArea=0,tileMs=0,tileArea=0,lastYield=performance.now();
    const prog=(extra,label)=>{const p=(doneArea+extra)/all,el=(performance.now()-t0)/1000,eta=p>.04?Math.max(0,el/p-el):0;setBar(p);
-    say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'+(epWarn?' - WebGPU failed: '+epWarn:'')))};
+    say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'+(epWarn?' - WebGPU failed: '+epWarn:'')),0,1)};
    let cur=srcData;const dn=+q('dn').value;let tileN=0,usedGS=false;
-   if(dn>0){cur=await denoise(cur,w1,h1,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
+   if(dn>0){const td=performance.now();LOG.i('DENOISE','Denoise strength '+dn+' on '+w1+'x'+h1+' (runs on the CPU, main thread)');cur=await denoise(cur,w1,h1,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW;LOG.i('DENOISE','Finished in '+Math.round(performance.now()-td)+' ms')}
    for(let k=0;k<PASSES;k++){
     const[sw,sh]=dims[k],[dw,dh]=dims[k+1],gx=dw/sw,gy=dh/sh,wx=wins(sw,S,OV),wy=wins(sh,S,OV),SC=m.scale||4;
     let n=0,dst=null,gdst=null;const nt=wx.length*wy.length,PIPE=LG.duty>=1;let nextP=null; /* CPU stitching, Fast mode: tile N+1 runs while tile N is post-processed */
@@ -2558,20 +2623,20 @@ function view(box){
        const data=out.location=='gpu-buffer'?await out.getData():out.data, /* GPU session but the output did not fit a GPU buffer */
         rs=resample(toImage(data,(a1-a0)*SC,(b1-b0)*SC),dx1-dx0,dy1-dy0);
        blend(dst,dw,rs,dx0,dy0,rx,ry);busy=performance.now()-tt-fw}
-      const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;tileMs+=busy;tileN++;
+      const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;tileMs+=busy;tileN++;LOG.d('TILE','pass '+(k+1)+' tile '+n+'/'+nt+' '+(a1-a0)+'x'+(b1-b0)+'px: '+Math.round(performance.now()-tt)+' ms total (compute '+Math.round(busy)+', idle '+Math.round(fw)+') | '+(gdst?'GPU stitch':'CPU stitch')+' | '+(ep=='webgpu'?'GPU':'CPU'));
      }finally{dispose(out)} /* free the tile's GPU buffer as soon as its stitch is queued */
      /* yield once per tile on requestAnimationFrame so the bar paints and Chrome does not throttle the tab;
         Smooth/Balanced then idle for extra frames in proportion to the work just done (no setTimeout sleeps) */
-     await frame();
+     if(LG.duty<1||n%4==0||n==nt)await frame();
      const idle=LG.duty<1||LG.yield>0?Math.max(LG.yield,LG.duty<1?Math.min(800,busy*(1-LG.duty)/LG.duty):0):0;
      for(const until=performance.now()+idle;performance.now()<until&&!cancel;)await frame()}
-    if(gdst){prog(0,`Pass ${k+1}/${PASSES} · reading the result from the GPU`);dst=await gpuRead(gdst,dw*dh*4)}
+    if(gdst){prog(0,`Pass ${k+1}/${PASSES} · reading the result from the GPU`);const tr=performance.now();dst=await gpuRead(gdst,dw*dh*4);LOG.i('GPU','Read back '+dw+'x'+dh+' result in '+Math.round(performance.now()-tr)+' ms')}
     }finally{if(gdst)gdst.destroy()}
-    cur=dst}
+    cur=dst;LOG.i('JOB','Pass '+(k+1)+'/'+PASSES+' finished: '+nt+' tiles, '+Math.round(performance.now()-t0)+' ms since start'+(LOG.mem()?' | '+LOG.mem():''))}
    {let a=0,b=0,c=0;for(let i=0;i<cur.length;i+=52){a+=cur[i];c++}for(let i=0;i<srcData.length;i+=52)b+=srcData[i];if(c&&Math.abs(a/c-b/Math.ceil(srcData.length/52))>70){
     if(usedGS){try{localStorage.setItem(NSK,'1')}catch(e){}GPUC.ok=false;throw new Error('The result came out blank with GPU stitching, so it is now switched off on this device. Press Upscale again.')}
     throw new Error('The result came out blank on this device. Try another model, or Lag control: Smooth.')}}
-   if(tileArea>2e4)benchSet(mid+'|'+ep,+(tileMs/tileArea).toFixed(5));
+   if(tileArea>2e4)LOG.i('BENCH','Speed sample for '+mid+' on '+ep+': '+(tileMs/tileArea*1000).toFixed(2)+' ms per 1000 px');benchSet(mid+'|'+ep,+(tileMs/tileArea).toFixed(5));
    tw=fin[0];th=fin[1];cb.width=ca.width=cv.width=tw;cb.height=ca.height=cv.height=th;
    const bx=cb.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(origImg,0,0,tw,th);
    if(hasAlpha){const al=bx.getImageData(0,0,tw,th).data;for(let i=3;i<cur.length;i+=4)cur[i]=al[i]}
@@ -2581,11 +2646,11 @@ function view(box){
    say('Done in '+fmtT((performance.now()-t0)/1000).replace('about ','')+'. Slide to compare, then download.');setBar(1);
    try{
     const webp=q('fmt').value=='webp',type=webp?'image/webp':'image/png',
-     blob=await new Promise(res=>ca.toBlob(res,type,+q('q').value/100));
+     blob=await new Promise(res=>{LOG._te=performance.now();ca.toBlob(res,type,+q('q').value/100)});lastBlob=blob;lastKey=type+'|'+q('q').value;LOG.i('EXPORT','Encoded '+type+' ('+(blob?(blob.size/1048576).toFixed(1)+' MB':'failed')+') in '+Math.round(performance.now()-LOG._te)+' ms');
     if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext)}
    }catch(e){console.warn('Could not attach output to Activity:',e)}
-   JOBS.end(job,'done')}
-  catch(e){const cx_=e&&e.message=='Cancelled.';console.error(e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
+   LOG.i('JOB','Complete in '+Math.round(performance.now()-t0)+' ms'+(LOG.mem()?' | '+LOG.mem():''));JOBS.end(job,'done')}
+  catch(e){const cx_=e&&e.message=='Cancelled.';cx_?LOG.w('JOB','Cancelled by user'):LOG.e('JOB','Failed:',e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
   busy=false;job=null;q('go').disabled=false;q('model').disabled=false;mdd.sync();q('cancel').hidden=true;redraw();caption()}
  const JOB_START=(f,mn)=>JOBS.start('AI Upscale: '+mn,f,()=>{cancel=true});
 }
@@ -3011,7 +3076,7 @@ function renderHome(){const q=$('#q').value.trim().toLowerCase();
 $('#chips').onclick=e=>{const c=e.target.closest('.chip');if(c){cat=c.dataset.c;renderHome()}};
 $('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)location.hash='/'+c.dataset.id};
 $('#q').oninput=()=>{if(location.hash)location.hash='';renderHome()};
-function route(){const t=T.find(x=>x.id==location.hash.slice(2));$('#home').hidden=!!t;$('#tool').hidden=!t;if(t)openTool(t);else{document.title='Edge Runtime Toolkit (Conv;ERT) - free private file, unit and code converters';$('#tool').innerHTML=''}scrollTo(0,0)}
+function route(){const t=T.find(x=>x.id==location.hash.slice(2));$('#home').hidden=!!t;$('#tool').hidden=!t;if(t){LOG.i('NAV','Opened tool: '+t.n+' (#/'+t.id+')');openTool(t)}else{LOG.d('NAV','Home');document.title='Edge Runtime Toolkit (Conv;ERT) - free private file, unit and code converters';$('#tool').innerHTML=''}scrollTo(0,0)}
 addEventListener('hashchange',route);renderHome();route();
 </script>
 <script>
@@ -3024,6 +3089,26 @@ d.addEventListener('click',e=>{if(e.target===d)d.close()})})();
 (()=>{
 const d=document.getElementById('about');
 if(d){d.querySelectorAll('.atabs button').forEach(b=>b.addEventListener('click',()=>{d.querySelectorAll('.atabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));d.querySelectorAll('.ap').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);d.querySelector('.abody').scrollTop=0}))}
+
+/* ---- Global Logcat tab (About sheet): every tool, live ---- */
+(()=>{const d=document.getElementById('about'),pane=d&&d.querySelector('.ap[data-p="g"]');if(!pane)return;
+ const out=document.getElementById('lg_out'),cnt=document.getElementById('lg_cnt'),srch=document.getElementById('lg_q'),bar=document.getElementById('lg_bar'),LV={V:0,D:1,I:2,W:3,E:4};let minL=0,tm=0,stick=true;
+ const visible=()=>d.open&&!pane.hidden;
+ const paint=()=>{tm=0;if(!visible())return;const s=srch.value.toLowerCase(),a=LOG.all();let h='',n=0;
+  for(let i=a.length-1;i>=0&&n<700;i--){const r=a[i];if(LV[r.l]<minL)continue;const ln=LOG.fmt(r);if(s&&ln.toLowerCase().indexOf(s)<0)continue;h='<div class="lr '+r.l+'">'+esc(ln)+'</div>'+h;n++}
+  out.innerHTML=h||'<div class="lr V">No log lines match.</div>';
+  cnt.textContent=LOG.counts.E+' errors, '+LOG.counts.W+' warnings, '+a.length+' lines';
+  if(stick)out.scrollTop=out.scrollHeight};
+ const sched=()=>{if(!tm&&visible())tm=setTimeout(paint,200)};
+ out.onscroll=()=>{stick=out.scrollTop+out.clientHeight>=out.scrollHeight-30};
+ bar.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;minL=+b.dataset.l;bar.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+ srch.oninput=sched;
+ document.getElementById('lg_clr').onclick=()=>{LOG.clear();paint()};
+ document.getElementById('lg_copy').onclick=async e=>{const t=LOG.text(),b=e.currentTarget;try{await navigator.clipboard.writeText(t)}catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(__){}ta.remove()}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)};
+ document.getElementById('lg_save').onclick=()=>{const b=new Blob([LOG.text()],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='convert-logcat-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ d.querySelectorAll('.atabs button').forEach(b=>b.addEventListener('click',()=>{stick=true;setTimeout(paint,0)}));
+ new MutationObserver(()=>{if(d.open){stick=true;paint()}}).observe(d,{attributes:true,attributeFilter:['open']});
+ LOG.sub(sched);LOG.i('APP','Logcat ready')})();
 const pct=r=>{const mn=+r.min||0,mx=+r.max||100;r.style.setProperty('--p',((+r.value-mn)/((mx-mn)||1)*100)+'%')};
 const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
 function segSel(sel){

@@ -47,6 +47,7 @@ No uploads. No accounts. No server. One single `index.html`.
 - Remove background (AI, 4 quality levels)
 - Image to text (OCR, 14 languages)
 - QR code generator (PNG and SVG)
+- QR code reader (from a photo or your camera)
 - AI Upscale (Real-ESRGAN, SPAN, Nomos, LSDIR)
 
 **Video and audio**
@@ -56,6 +57,12 @@ No uploads. No accounts. No server. One single `index.html`.
 - Video background remove (Robust Video Matting)
 - Audio spectrum visualizer
 - Lyrics video maker
+
+**Work and office**
+- Password generator, UUID generator
+- Percentage calculator, tax / VAT / discount calculator, hourly pay calculator
+- Working days calculator, time zone planner
+- Regex tester, lorem ipsum generator
 
 **Files and dev**
 - Extract ZIP and ZIP maker (big files)
@@ -79,6 +86,9 @@ Every AI tool runs on your device with [ONNX Runtime Web](https://github.com/mic
 
 - BiRefNet original project: [GitHub: ZhengPeng7/BiRefNet](https://github.com/ZhengPeng7/BiRefNet)
 - BiRefNet 2K uses a 1024×1024 input (512×512 on phones) with ImageNet normalization (mean `[0.485, 0.456, 0.406]`, std `[0.229, 0.224, 0.225]`).
+
+> [!NOTE]
+> The standard BiRefNet ONNX exports use a deformable-convolution operator that many browsers and phones (CPU/WASM) can't run. When a High model fails, Conv;ERT automatically switches to a web-ready BiRefNet Lite build ([clevr-tools/birefnet-lite-web](https://huggingface.co/clevr-tools/birefnet-lite-web), 768 px on WebGPU, 512 px on CPU and phones).
 
 > [!NOTE]
 > Both **High** models give finer edges (hair, fur, glass). **2K** is the most detailed but the heaviest.

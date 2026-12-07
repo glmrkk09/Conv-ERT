@@ -247,6 +247,15 @@ small.n{font-size:12.5px;margin-top:12px}
 .mopt:hover{border-color:color-mix(in srgb,var(--g) 60%,var(--ln));box-shadow:0 0 14px color-mix(in srgb,var(--g) 25%,transparent)}
 .mopt.sel{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--cd));box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 30%,transparent),0 0 22px color-mix(in srgb,var(--g) 35%,transparent)}
 .mopt:not(.sel) .mled{animation:none}
+.mgrp{border:1px solid color-mix(in srgb,var(--t) 35%,var(--ln));border-radius:16px;background:color-mix(in srgb,var(--t) 4%,var(--cd));overflow:hidden}
+.mgrp>summary{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none;font-weight:600;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
+.mgrp>summary::-webkit-details-marker{display:none}
+.mgrp>summary::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--t);box-shadow:0 0 10px var(--t)}
+.mgrp>summary i{font-style:normal;font-weight:500;font-size:.8em;color:var(--mu);margin-left:2px}
+.mgrp>summary svg{flex:none;width:18px;height:18px;margin-left:auto;fill:none;stroke:var(--mu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.mgrp[open]>summary svg{transform:rotate(180deg)}
+.mgrp>.mopt{width:calc(100% - 20px);margin:0 10px 8px}
+.mgrp>.mopt:last-child{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1959,7 +1968,7 @@ function view(box){
  <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b17</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b18</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
@@ -1982,11 +1991,14 @@ function view(box){
  /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
  const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
   mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3&&!m.isHalf?'★ ':''}${esc(m.tag)} · ${m.mb} MB · ${m.speed}</small></div>`;
- mlist.innerHTML=Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('');
+ const TIERS=[['Low',['Very fast'],'#3ecf5a'],['Medium',['Fast','Medium'],'#f5b82e'],['High',['Heavy'],'#ff8a2b'],['Very high',['Heaviest'],'#ef4444']];
+ mlist.innerHTML=TIERS.map(([t,sp,col])=>{const ms=Object.entries(MODELS).filter(([k,m])=>!m.hide&&sp.includes(m.speed)).sort((a,b)=>a[1].rank-b[1].rank);if(!ms.length)return'';
+  return`<details class="mgrp" style="--t:${col}"><summary><span>${t}</span><i>${ms.length}</i><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>${ms.map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('')}</details>`}).join('');
+ mlist.addEventListener('toggle',e=>{if(e.target.open)for(const d of mlist.querySelectorAll('details'))if(d!==e.target)d.open=false},true);
  const mdd={
-  draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<svg class="mchev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';for(const b of mlist.children)b.classList.toggle('sel',b.dataset.k==msel.value)},
+  draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<svg class="mchev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';for(const b of mlist.querySelectorAll('.mopt'))b.classList.toggle('sel',b.dataset.k==msel.value)},
   sync(){mbtn.classList.toggle('off',msel.disabled);if(msel.disabled)mlist.hidden=true},
-  toggle(f){mlist.hidden=f===undefined?!mlist.hidden:!f;mbtn.setAttribute('aria-expanded',String(!mlist.hidden))}};
+  toggle(f){mlist.hidden=f===undefined?!mlist.hidden:!f;if(!mlist.hidden)for(const d of mlist.querySelectorAll('details'))d.open=!!d.querySelector('.mopt.sel');mbtn.setAttribute('aria-expanded',String(!mlist.hidden))}};
  mbtn.onclick=()=>{if(!msel.disabled)mdd.toggle()};
  mlist.onclick=e=>{const b=e.target.closest('.mopt');if(!b)return;msel.value=b.dataset.k;msel.dispatchEvent(new Event('change'));mdd.draw();mdd.toggle(false)};
  box.addEventListener('click',e=>{if(!e.target.closest('.mwrap'))mdd.toggle(false)});

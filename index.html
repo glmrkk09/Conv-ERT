@@ -567,7 +567,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 <div class="acopy"><b>&copy; 2026 mrk</b><p>Conv;ERT is provided &ldquo;as is&rdquo;, without warranty of any kind. Third-party libraries and AI models belong to their authors and keep their own licenses. Product and project names are trademarks of their owners.</p></div>
 </div>
 <div class="ap" data-p="l" hidden><ul class="ll"><li><div><b>ONNX Runtime Web</b><small>Runs the AI models</small></div><em class="lic ok">MIT</em></li><li><div><b>Transformers.js</b><small>AI engine</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Tesseract.js</b><small>Reads text from photos (OCR)</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>PDF.js</b><small>Reads PDF files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>pdf-lib</b><small>Edits PDF files</small></div><em class="lic ok">MIT</em></li><li><div><b>docx</b><small>Makes Word files</small></div><em class="lic ok">MIT</em></li><li><div><b>mammoth</b><small>Word to HTML and text</small></div><em class="lic ok">BSD-2-Clause</em></li><li><div><b>SheetJS</b><small>Excel files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>js-yaml, marked</b><small>YAML and Markdown</small></div><em class="lic ok">MIT</em></li><li><div><b>qrcode-generator</b><small>QR codes</small></div><em class="lic ok">MIT</em></li><li><div><b>mp4-muxer, fflate</b><small>MP4 video and ZIP</small></div><em class="lic ok">MIT</em></li><li><div><b>heic2any</b><small>HEIC photos</small></div><em class="lic ok">MIT</em></li><li><div><b>jSquash AVIF</b><small>AVIF images</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>lamejs</b><small>MP3 encoding</small></div><em class="lic warn">LGPL-3.0</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Licenses are listed to the best of our knowledge. Check each project&rsquo;s page for exact terms, especially before commercial use.</small></div>
-<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Silueta</b><small>Remove background &middot; Medium</small></div><em class="lic ok">MIT</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; High</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
+<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; Medium</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>BiRefNet Lite 512</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>BiRefNet Lite 2K</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
 </div>
 </dialog>
 <main class="wrap" id="tool" hidden></main>
@@ -1252,7 +1252,7 @@ async function bgRemoveRMBG(files){status(0,'Loading the AI engine...');const tf
    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(await loadImg(f),0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<mask.data.length;i++)d.data[i*4+3]=mask.data[i];x.putImageData(d,0,0);
    await out(await blobOf(c,'image/png'),base(f.name)+'-no-bg.png')}finally{URL.revokeObjectURL(u)}}}
 
-const BGQ={low:{name:'U2-Netp',file:'u2netp.onnx'},medium:{name:'Silueta',file:'silueta.onnx'}};
+const BGQ={low:{name:'U2-Netp',file:'u2netp.onnx'}};
 let bgS=null,bgSid='';
 async function bgRemoveOnnx(files,id){
  const m=BGQ[id],ORT=CDN+'onnxruntime-web@1.20.1/dist/';
@@ -1261,7 +1261,7 @@ async function bgRemoveOnnx(files,id){
  if(!bgS||bgSid!=id){
   status(.1,'Loading '+m.name+'...');ort.env.logLevel='error';ort.env.wasm.wasmPaths=ORT;
   let buf=null;try{const r=await fetch('models/'+m.file);if(r.ok)buf=new Uint8Array(await r.arrayBuffer())}catch(e){}
-  if(!buf||buf.length<2e5)throw new Error('Missing models/'+m.file+'. Put '+m.file+' in a models/ folder next to this page, or switch Quality to High.');
+  if(!buf||buf.length<2e5)throw new Error('Missing models/'+m.file+'. Put '+m.file+' in a models/ folder next to this page, or switch Quality to Medium.');
   if(bgS){try{await bgS.release()}catch(e){}bgS=null}
   bgS=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});bgSid=id}
  for(const f of files){
@@ -1281,11 +1281,74 @@ async function bgRemoveOnnx(files,id){
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
   const od=x.getImageData(0,0,W,H);for(let i=0;i<W*H;i++)od.data[i*4+3]=mk[i*4+3];x.putImageData(od,0,0);
   await out(await blobOf(c,'image/png'),base(f.name)+'-no-bg.png')}}
-async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='high'?bgRemoveRMBG(files):bgRemoveOnnx(files,q)}
-Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['high','High']],desc:{low:'U2-Netp: tiny, about 5 MB',medium:'Silueta: about 43 MB',high:'RMBG-1.4: best edges, downloads once (about 44 MB)'}}});
+
+/* ---- High (1): BiRefNet Lite 512 via Transformers.js (WebGPU fp16, falls back to WASM) ---- */
+let bgB=null;
+async function bgRemoveBiRefNet(files){status(0,'Loading the AI engine...');const tf=await import(CDN+'@huggingface/transformers@4.2.0');
+ if(!bgB){const id='studioludens/birefnet-lite-512',progress_callback=p=>{if(p.status=='progress')status(p.progress/100,'Downloading model (first time only) '+Math.round(p.progress)+'%')};
+  let m;try{m=await tf.AutoModel.from_pretrained(id,{dtype:'fp16',device:'webgpu',progress_callback})}catch(e){console.warn('WebGPU unavailable, using WASM:',e);m=await tf.AutoModel.from_pretrained(id,{dtype:'fp16',device:'wasm',progress_callback})}
+  bgB={m,p:await tf.AutoProcessor.from_pretrained(id)}}
+ for(const f of files){status(.5,'Removing the background from '+f.name+'...');const u=URL.createObjectURL(f);
+  try{const im=await tf.RawImage.fromURL(u),{pixel_values}=await bgB.p(im);let res;
+   try{res=await bgB.m({input_image:pixel_values})}catch(e){res=await bgB.m({input:pixel_values})}
+   const mask=await tf.RawImage.fromTensor(Object.values(res)[0][0].sigmoid().mul(255).to('uint8')).resize(im.width,im.height);
+   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(await loadImg(f),0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);for(let i=0;i<mask.data.length;i++)d.data[i*4+3]=mask.data[i];x.putImageData(d,0,0);
+   await out(await blobOf(c,'image/png'),base(f.name)+'-no-bg.png')}finally{URL.revokeObjectURL(u)}}}
+
+/* ---- High (2): BiRefNet Lite 2K via onnxruntime-web (WebGPU, falls back to WASM); 1024px input, 512px on mobile ---- */
+const BG2={url:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx',cache:'cvert-bg-v1',mb:90};
+let bgS2=null;
+const bgMobile=()=>!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches);
+const bgF2H=v=>{const b=new DataView(new ArrayBuffer(4));b.setFloat32(0,v);const x=b.getUint32(0),sg=(x>>>16)&0x8000;let e=((x>>>23)&0xff)-112,m=x&0x7fffff;if(e<=0){if(e<-10)return sg;m|=0x800000;const t=14-e;return sg|((m+(1<<(t-1)))>>t)}if(e>=31)return sg|0x7c00;return sg|(e<<10)|((m+0x1000)>>13)};
+const bgH2F=h=>{const s=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023;return e==0?s*Math.pow(2,-14)*(m/1024):e==31?(m?NaN:s*Infinity):s*Math.pow(2,e-15)*(1+m/1024)};
+async function bgModel2Buf(){
+ let cache=null;try{cache=await caches.open(BG2.cache)}catch(e){}
+ try{if(cache){const c=await cache.match(BG2.url);if(c)return new Uint8Array(await c.arrayBuffer())}}catch(e){}
+ status(.02,'Downloading BiRefNet Lite 2K (first time only)...');
+ const r=await fetch(BG2.url);if(!r.ok)throw new Error('Could not download the model (HTTP '+r.status+').');
+ const total=+r.headers.get('content-length')||BG2.mb*1048576;let buf;
+ if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;status(Math.min(.99,got/total),'Downloading BiRefNet Lite 2K (first time only) '+Math.min(99,Math.round(got/total*100))+'%')}
+  buf=new Uint8Array(got);let o=0;for(const x of parts){buf.set(x,o);o+=x.length}}
+ else buf=new Uint8Array(await r.arrayBuffer());
+ if(buf.length<5e5||buf[0]==0x3C)throw new Error('The download was not a model file.');
+ try{if(cache)await cache.put(BG2.url,new Response(buf))}catch(e){}
+ return buf}
+async function bgRemoveBiRefNet2K(files){
+ const ORT=CDN+'onnxruntime-web@1.20.1/dist/';
+ status(0,'Loading the AI engine...');await load(ORT+'ort.webgpu.min.js');
+ if(!window.ort)throw new Error('Could not start the AI engine.');
+ if(!bgS2){const buf=await bgModel2Buf();status(.9,'Preparing BiRefNet Lite 2K...');ort.env.logLevel='error';ort.env.wasm.wasmPaths=ORT;
+  try{bgS2=await ort.InferenceSession.create(buf,{executionProviders:['webgpu','wasm'],graphOptimizationLevel:'all'})}
+  catch(e){console.warn('WebGPU session failed, using WASM:',e);bgS2=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'})}}
+ const S=bgMobile()?512:1024,n=S*S,mean=[.485,.456,.406],sd=[.229,.224,.225];
+ for(const f of files){
+  status(.5,'Removing the background from '+f.name+'...');
+  const im=await loadImg(f),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;
+  const c0=document.createElement('canvas');c0.width=c0.height=S;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(im,0,0,S,S);
+  const d=x0.getImageData(0,0,S,S).data,t=new Float32Array(3*n);
+  for(let i=0,p=0;i<n;i++,p+=4)for(let k=0;k<3;k++)t[k*n+i]=(d[p+k]/255-mean[k])/sd[k];
+  const feeds=tt=>({[bgS2.inputNames[0]]:tt});let res;
+  try{res=await bgS2.run(feeds(new ort.Tensor('float32',t,[1,3,S,S])))}
+  catch(e){if(!/float16|f16/i.test(String(e&&e.message||e)))throw e;
+   const h=typeof Float16Array!='undefined'?Float16Array.from(t):Uint16Array.from(t,bgF2H);res=await bgS2.run(feeds(new ort.Tensor('float16',h,[1,3,S,S])))}
+  const ot=res[bgS2.outputNames[0]],raw=ot.data,L=raw.length,side=Math.round(Math.sqrt(L)),isU16=raw instanceof Uint16Array;
+  const o=new Float32Array(L);let lo=1e9,hi=-1e9;
+  for(let i=0;i<L;i++){const v=isU16?bgH2F(raw[i]):raw[i];o[i]=v;if(v<lo)lo=v;if(v>hi)hi=v}
+  const sig=lo<0||hi>1;
+  const mc=document.createElement('canvas');mc.width=mc.height=side;const mctx=mc.getContext('2d'),md=mctx.createImageData(side,side);
+  for(let i=0;i<L;i++){const v=sig?1/(1+Math.exp(-o[i])):o[i];md.data[i*4]=md.data[i*4+1]=md.data[i*4+2]=255;md.data[i*4+3]=Math.round(Math.min(1,Math.max(0,v))*255)}
+  mctx.putImageData(md,0,0);
+  const bc=document.createElement('canvas');bc.width=W;bc.height=H;const bx=bc.getContext('2d',{willReadFrequently:true});bx.imageSmoothingQuality='high';bx.drawImage(mc,0,0,W,H);
+  const mk=bx.getImageData(0,0,W,H).data;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
+  const od=x.getImageData(0,0,W,H);for(let i=0;i<W*H;i++)od.data[i*4+3]=mk[i*4+3];x.putImageData(od,0,0);
+  await out(await blobOf(c,'image/png'),base(f.name)+'-no-bg.png')}}
+async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='high2'?bgRemoveBiRefNet2K(files):q=='high'?bgRemoveBiRefNet(files):q=='medium'?bgRemoveRMBG(files):bgRemoveOnnx(files,q)}
+Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['high','High (BiRefNet 512)'],['high2','High (BiRefNet 2K)']],desc:{low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'BiRefNet Lite 2K: finest detail, 1024 px input (512 px on phones), downloads once'}}});
 add({id:'heic-to-jpg',c:'image',n:'HEIC to JPG',d:'iPhone photos (HEIC) to JPG, PNG or WebP. Many files at once, no limits.',b:'HEIC',k:'file',run:heic,acc:'.heic,.heif,image/heic,image/heif,image/*',fmt:'jpg',fmts:[['jpg','JPG'],['png','PNG'],['webp','WebP']],f:['fmt','iq','w']});
 add({id:'compress-image',c:'image',n:'Compress image',d:'Shrink JPG, PNG or WebP photos, or hit a target size like 200 KB.',b:'TINY',k:'file',run:squeeze,acc:'image/*',fmt:'webp',fmts:[['webp','WebP (smallest)'],['jpg','JPG']],f:['kb','fmt','iq','w'],df:{iq:75},main:['kb','fmt']});
-add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low and Medium read u2netp.onnx and silueta.onnx from your models/ folder. High downloads RMBG-1.4 once, then works from cache. Large photos can take a minute on a phone.'});
+add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has two BiRefNet Lite models (512 and 2K) that also download once and then work from cache. Large photos can take a minute on a phone.'});
 add({id:'image-to-text',c:'image',n:'Image to text (OCR)',d:'Read the text from a photo or screenshot. 14 languages.',b:'OCR',k:'file',run:ocr,acc:'image/*',f:['olang'],note:'The first run downloads the language data. Straight, sharp photos give the best result.'});
 add({id:'qr-code-generator',c:'image',n:'QR code generator',d:'Links, text or Wi-Fi to a QR code. PNG and SVG, custom colours, no expiry.',b:'QR',k:'qr'});
 async function qrView(box){
@@ -2084,7 +2147,7 @@ function liveTile(m,e,k){
  if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE);S=Math.max(64,S);
  OV=Math.min(OV,Math.max(12,Math.round(S*.15)));
  return[S,OV]}
-(window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, Silueta)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'Silueta (Medium)',mb:43,file:'models/silueta.onnx',dl:null}]});
+(window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, BiRefNet 2K)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'BiRefNet Lite 2K (High)',mb:90,file:'models/birefnet_lite_2k_fp16.onnx',dl:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx'}]});
 (window.AIREG=window.AIREG||[]).push({group:'AI Upscale (Real-ESRGAN, SPAN)',cache:'cvert-esrgan-v1',items:Object.values(MODELS).map(m=>({name:m.name,mb:m.mb,file:'models/'+m.file,dl:m.fb||null}))});
 (window.AIREG=window.AIREG||[]).push({group:'Video background removal (RVM)',cache:'cvert-vbg-v1',items:[...new Map(Object.values(MODELS).map(m=>[m.file,{name:m.name.replace(/ \(FP16, high detail\)/,' (FP16)'),mb:m.mb,file:'models/'+m.file,dl:m.fb||null}])).values()]});
 async function fetchModel(m,say){

@@ -404,6 +404,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:4px solid var(
 /* inputs */
 select{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8d94' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:18px}
 input[type=number],input[type=text],select{border-radius:14px;min-height:44px}
+.mm{margin:12px 0;border:1px solid var(--ln);border-radius:16px;background:var(--cd);padding:0 14px}
+.mm summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 0}.mm summary::-webkit-details-marker{display:none}.mm summary small{color:var(--mu);font-size:12.5px}
+.mmtop{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mmx{border:1px solid var(--ln2);background:var(--bg);border-radius:10px;padding:7px 13px;font-size:13px;font-weight:600;flex:none}.mmx.dng{color:#e03131}.mmx:disabled{opacity:.45}
+.mmg{margin:12px 0 4px;font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.mmr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:space-between;padding:11px 0;border-top:1px solid var(--ln)}.mmr>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}.mmr b{font-size:14px;overflow-wrap:anywhere}
+.mmb{font-size:12px;font-weight:600}.mmb.ok{color:#2fb344}.mmb.site{color:#4aa8e0}.mmb.no{color:var(--mu)}.mmh{flex:1 1 100%;max-width:100%;box-sizing:border-box;font-size:11.5px;line-height:1.4;color:var(--mu);text-align:left;overflow-wrap:anywhere;word-break:break-word;background:var(--bg);border:1px dashed var(--ln2);border-radius:8px;padding:5px 9px}
+.mmp{height:5px;border-radius:3px;background:var(--ln);overflow:hidden}.mmp i{display:block;height:100%;background:var(--ac)}.mmn{display:block;color:var(--mu);font-size:12px;padding:10px 0 14px}
 </style>
 <style id="ux2">
 /* ===== UX2: refined buttons, sliders, switches, segmented controls ===== */
@@ -421,7 +429,7 @@ input[type=number],input[type=text],select{border-radius:14px;min-height:44px}
 .btn.big:disabled{filter:grayscale(.35);box-shadow:none}
 .btn .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(1);opacity:0}}
-#zc,#ly_cancel,#vz_cancel,#es_cancel{border-color:color-mix(in srgb,#e03131 40%,var(--ln2));color:#e03131}
+#fcancel,#zc,#ly_cancel,#vz_cancel,#es_cancel{border-color:color-mix(in srgb,#e03131 40%,var(--ln2));color:#e03131}
 .back,.hbtn,.abtn,.ib{transition:transform .14s var(--spring),border-color .2s,box-shadow .2s}
 .back:active,.hbtn:active,.ib:active{transform:scale(.94)}
 .hbtn:hover,.ib:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--ln2))}
@@ -509,6 +517,30 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 .ly .pre[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac),0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
 .ly #ly_cv{max-height:62vh}
 </style>
+<style id="ux3">
+/* ===== UX3: a technical identity — monospace for structure, Inter for prose ===== */
+:root{--disp:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+.logo{font-family:var(--disp);font-size:16.5px;font-weight:700;letter-spacing:0}
+.eyebrow{font-family:var(--disp);font-weight:600;text-transform:lowercase;letter-spacing:.03em}
+.eyebrow:before{animation:epulse 2.4s ease-in-out infinite}
+@keyframes epulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.eyebrow:before{animation:none}}
+.sec h2{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
+.sec h2 small{font-family:Inter,system-ui,sans-serif;font-weight:500;letter-spacing:0}
+.chip[aria-pressed=true]{font-family:var(--disp);font-weight:600}
+.pill{font-family:var(--disp);letter-spacing:0;font-weight:500}
+.bd,.mmg{font-family:var(--disp)}
+/* quieter, more considered depth on icon swatches and cards */
+.ic{box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.16),inset 0 1px 0 hsl(var(--h) 95% 97%/.5)}
+@media(prefers-color-scheme:dark){.ic{box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.2),inset 0 1px 0 rgba(255,255,255,.05)}}
+.card{border-color:color-mix(in srgb,var(--ln) 70%,transparent)}
+@media(hover:hover){.card:hover{border-color:color-mix(in srgb,var(--ac) 35%,var(--ln2))}}
+.feat{border:1px solid hsl(var(--h) 85% 55%/.16)}
+.feat:hover{border-color:hsl(var(--h) 85% 55%/.32)}
+.empty{font-family:var(--disp);font-size:14px}
+.fnote{max-width:460px;margin:0 auto;display:grid;gap:10px;text-align:center}
+.fnote p{margin:0}
+</style>
 </head>
 <body>
 <div class="top"><div class="bar"><a class="logo" href="#"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h12m-3.5-3.5L17 9l-3.5 3.5"/><path d="M19 15H7m3.5-3.5L7 15l3.5 3.5"/></svg></span>Conv;ERT</a><div class="hr"><button class="hbtn ico" id="aboutbtn" type="button" aria-label="About, copyright and licenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button><span class="pill"><i></i>Runs on your device</span><button class="hbtn" id="hist" type="button" aria-label="Open activity"><i class="dot" id="hdot"></i>Activity<b id="hcount" hidden>0</b></button></div></div></div>
@@ -531,15 +563,19 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 <div class="ap" data-p="a">
 <div class="acard"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Private by design</b><p>Free converters that run in your browser. Your files are processed on your device and are never uploaded.</p></div></div>
 <div class="acard"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m-4-4l4 4 4-4M5 20h14"/></svg></span><div><b>Loads on first use</b><p>Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub), then work from cache.</p></div></div>
-<div class="acard"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 11h14M5 16h8"/></svg></span><div><b>Lyric search</b><p>Sends only text (a song name or words heard in your audio) to LRCLIB and, as a backup, Genius.</p></div></div>
+<div class="acard"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 11h14M5 16h8"/></svg></span><div><b>Lyric search</b><p>Sends only text — a song name you type, or a guess from your audio file&rsquo;s name — to LRCLIB. The audio itself is never uploaded.</p></div></div>
 <div class="acopy"><b>&copy; 2026 mrk</b><p>Conv;ERT is provided &ldquo;as is&rdquo;, without warranty of any kind. Third-party libraries and AI models belong to their authors and keep their own licenses. Product and project names are trademarks of their owners.</p></div>
 </div>
 <div class="ap" data-p="l" hidden><ul class="ll"><li><div><b>ONNX Runtime Web</b><small>Runs the AI models</small></div><em class="lic ok">MIT</em></li><li><div><b>Transformers.js</b><small>AI engine</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Tesseract.js</b><small>Reads text from photos (OCR)</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>PDF.js</b><small>Reads PDF files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>pdf-lib</b><small>Edits PDF files</small></div><em class="lic ok">MIT</em></li><li><div><b>docx</b><small>Makes Word files</small></div><em class="lic ok">MIT</em></li><li><div><b>mammoth</b><small>Word to HTML and text</small></div><em class="lic ok">BSD-2-Clause</em></li><li><div><b>SheetJS</b><small>Excel files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>js-yaml, marked</b><small>YAML and Markdown</small></div><em class="lic ok">MIT</em></li><li><div><b>qrcode-generator</b><small>QR codes</small></div><em class="lic ok">MIT</em></li><li><div><b>mp4-muxer, fflate</b><small>MP4 video and ZIP</small></div><em class="lic ok">MIT</em></li><li><div><b>heic2any</b><small>HEIC photos</small></div><em class="lic ok">MIT</em></li><li><div><b>jSquash AVIF</b><small>AVIF images</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>lamejs</b><small>MP3 encoding</small></div><em class="lic warn">LGPL-3.0</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Licenses are listed to the best of our knowledge. Check each project&rsquo;s page for exact terms, especially before commercial use.</small></div>
-<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Silueta</b><small>Remove background &middot; Medium</small></div><em class="lic ok">MIT</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; High</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li><li><div><b>Whisper (OpenAI)</b><small>Lyric transcription</small></div><em class="lic ok">MIT</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
+<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Silueta</b><small>Remove background &middot; Medium</small></div><em class="lic ok">MIT</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; High</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
 </div>
 </dialog>
 <main class="wrap" id="tool" hidden></main>
-<footer><div class="wrap">Private by design: files never leave your device. The video engine is built into the page. PDF tools, lyric transcription, HEIC, OCR, QR codes, background removal and the AI upscaler load a library (and a model where needed) on first use. Lyric search sends only text (words heard in your audio, or a song name) to LRCLIB and, as a backup, Genius. The file itself is never uploaded.<div><button class="flink" id="aboutbtn2" type="button">About, copyright &amp; licenses</button></div></div></footer>
+<footer><div class="wrap"><div class="fnote">
+<p>Private by design — your files are processed on your device and never uploaded.</p>
+<p>The video engine is built in. PDF tools, lyric transcription, HEIC, OCR, QR codes, background removal and the AI upscaler load their library — and a model, where needed — the first time you use them.</p>
+<p>Lyric search sends only text — the song title you type, or a guess from the audio file&rsquo;s name — to LRCLIB. No audio is ever uploaded.</p>
+</div><div><button class="flink" id="aboutbtn2" type="button">About, copyright &amp; licenses</button></div></div></footer>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -707,7 +743,7 @@ async function b64(files){for(const f of files){const d=await new Promise(r=>{co
    objects { id, hex, pathData } consumed by the unchanged output code (svgTrace below).
    ====================================================================================== */
 const VE=(()=>{
-const F=Float32Array,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,tick=()=>new Promise(r=>setTimeout(r));
+const F=Float32Array,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,CJ={j:null},tick=()=>new Promise(r=>setTimeout(r)).then(()=>{if(CJ.j&&CJ.j.status=='cancelled')throw new Error('Cancelled.')});
 const K3=[.25,.5,.25],KG=[.06,.24,.4,.24,.06];
 
 /* ---------- [1] UPGRADED COLOR SEPARATION: sRGB -> OKLab ---------- */
@@ -978,12 +1014,12 @@ async function vectorize(rgba,w,h,o,prog){const n=w*h;W_=w;H_=h;prog(.03,'Conver
 /* Helpers for your Alight Motion exporter (NOT called by the SVG path): #AARRGGBB color and center-origin offset. */
 const toAlightARGB=(hex,a=255)=>'#'+a.toString(16).padStart(2,'0').toUpperCase()+hex.slice(1).toUpperCase();
 const centerOffset=(x,y,w,h)=>[x-w/2,y-h/2];
-return{vectorize,toAlightARGB,centerOffset}})();
+return{vectorize,toAlightARGB,centerOffset,CJ}})();
 
 /* [4] OUTPUT: svgTrace keeps the same UI hooks, file loop, status() and out() download as before;
    only the engine call changed. Layer objects feed the SVG exactly as the old code did. */
-async function svgTrace(files,o){
- for(const file of files){status(0,'Loading '+file.name+'...');
+async function svgTrace(files,o){VE.CJ.j=JOBS.cur;
+ try{for(const file of files){if(VE.CJ.j&&VE.CJ.j.status=='cancelled')throw new Error('Cancelled.');status(0,'Loading '+file.name+'...');
   const u=URL.createObjectURL(file),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+file.name));i.src=u});
   const iw=im.naturalWidth||1,ih=im.naturalHeight||1,w=Math.max(8,Math.round(+(o.detail||220))),h=Math.max(8,Math.round(ih*w/iw));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
@@ -991,7 +1027,7 @@ async function svgTrace(files,o){
   const res=await VE.vectorize(data,w,h,{colors:o.colors,auto:o.auto,ls:o.ls,cs:o.cs},status);
   const parts=res.layers.map(l=>`<g id="${l.id}"><path fill-rule="evenodd" fill="${l.hex}" d="${l.pathData}"/></g>`).join('');
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${parts}</svg>`;
-  await out(new Blob([svg],{type:'image/svg+xml'}),base(file.name)+'-traced.svg')}}
+  await out(new Blob([svg],{type:'image/svg+xml'}),base(file.name)+'-traced.svg')}}finally{VE.CJ.j=null}}
 
 const parse=(s,n)=>{if(!s||!s.trim())return[...Array(n).keys()];const r=[];s.split(',').forEach(p=>{const [a,b]=p.split('-').map(v=>parseInt(v));if(!a)return;for(let i=a;i<=(b||a);i++)if(i>=1&&i<=n)r.push(i-1)});if(!r.length)throw new Error('No valid pages in that range.');return r};
 /* ---- shared by PDF to Word / PDF to Excel: read a page's words, OCR-ing it on-device if it is a scan ---- */
@@ -1189,7 +1225,6 @@ image('jpg-to-png','JPG to PNG','Lossless PNG from JPG files.','PNG',{fmt:'png',
 image('image-to-webp','Image to WebP','Modern, small WebP images.','WEBP',{fmt:'webp',f:['iq','w']});
 image('image-to-avif','Image to AVIF','Smallest modern image format.','AVIF',{fmt:'avif',f:['iq','w']});
 image('svg-to-png','SVG to PNG','Rasterize vector graphics.','SVG',{fmt:'png',acc:'.svg,image/svg+xml',f:['w'],df:{w:1024}});
-image('image-to-svg','Image to SVG (auto layers)','Vectorize any photo \u2014 logo or anime art \u2014 into smooth, editable color layers.','SVG',{fmt:'svg',run:svgTrace,f:['auto','colors','detail','ls','cs'],note:'Auto-detect finds the natural number of colors on its own (merging down from "Max colors to try"). Raise Detail for crisper fine lines; busy art makes heavier files. Lineart sensitivity pulls thin dark outlines onto their own top layer (0 turns it off); Corner sharpness keeps spikes and tips pointed.'});
 add({id:'image-to-base64',c:'image',n:'Image to Base64',d:'Data URL you can paste into code.',b:'B64',k:'file',run:b64,acc:'image/*,.svg'});
 add({id:'base64-to-image',c:'image',n:'Base64 to Image',d:'Paste a data URL or raw Base64 to get an image file back.',b:'B64',k:'b64img'});
 /* ---- high-demand tools other sites put behind a paywall: all run in the browser ---- */
@@ -1367,6 +1402,42 @@ X('xml-to-paths','data','XML to element paths','List every path and value, with 
 X('json-to-xml','data','JSON to XML','Convert JSON into XML, @name keys become attributes.','XML','Paste JSON',async s=>xfromObj(JSON.parse(s)));
 X('yaml-to-xml','data','YAML to XML','Convert YAML into XML.','XML','Paste YAML',async s=>{await load(CDN+'js-yaml@4.1.0/dist/js-yaml.min.js');return xfromObj(jsyaml.load(s))});
 X('csv-to-xml','data','CSV to XML','Header row becomes tag names, one record per row.','XML','Paste CSV',async s=>{const[h,...r]=csvParse(s.trim()),n=h.map(xnm);return xfromObj({rows:{row:r.map(x=>Object.fromEntries(n.map((k,i)=>[k,x[i]??''])))}})});
+X('xml-escape','data','XML entity encode','Escape &, <, >, " and \' for safe use inside XML.','ESC','Paste text',async s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'));
+X('xml-unescape','data','XML entity decode','Turn &amp; &lt; &gt; &quot; &apos; and numeric entities back into characters.','TXT','Paste XML-escaped text',async s=>s.replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&'));
+const xStripNS=s=>s.replace(/\s+xmlns(:[\w.-]+)?\s*=\s*"[^"]*"/g,'').replace(/\s+xmlns(:[\w.-]+)?\s*=\s*'[^']*'/g,'').replace(/<(\/?)[\w.-]+:([\w.-]+)/g,'<$1$2').replace(/(\s)[\w.-]+:([\w.-]+)=/g,'$1$2=');
+X('xml-strip-namespaces','data','Strip XML namespaces','Remove xmlns declarations and prefixes from tags and attributes.','NS','Paste XML',async s=>xwrite(xStripNS(s),true));
+const propEsc=v=>String(v).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t');
+const propKeyEsc=k=>propEsc(k).replace(/[:=\s#!]/g,m=>'\\'+m);
+X('xml-to-properties','data','XML to .properties','Flatten XML into Java-style key=value pairs.','PROPS','Paste XML',async s=>{const r=xdoc(s).documentElement,o=xflat(xobj(r),r.nodeName,{});return Object.entries(o).map(([k,v])=>`${propKeyEsc(k)}=${propEsc(v)}`).join('\n')});
+function propParse(s){const o={},unesc=x=>x.replace(/\\(.)/g,(_,c)=>({n:'\n',t:'\t',r:'\r'}[c]||c));
+ for(let line of s.split(/\r?\n/)){line=line.trim();if(!line||line[0]=='#'||line[0]=='!')continue;
+  const m=line.match(/^((?:\\.|[^=:\s])+)\s*[:=]\s*(.*)$/);if(!m)continue;o[unesc(m[1])]=unesc(m[2])}
+ return o}
+function nestBuild(flat){const root={};
+ for(const k in flat){const parts=k.split('.');let cur=root;
+  for(let i=0;i<parts.length;i++){const p=parts[i],last=i==parts.length-1;
+   if(last)cur[p]=xval(flat[k]);else{if(cur[p]==null||typeof cur[p]!='object')cur[p]=/^\d+$/.test(parts[i+1])?[]:{};cur=cur[p]}}}
+ return root}
+X('properties-to-xml','data','.properties to XML','Rebuild nested XML from dotted property keys.','XML','key.path=value, one per line',async s=>xfromObj(nestBuild(propParse(s))));
+function xIni(s){const root=xdoc(s).documentElement,lines=[],top={};
+ for(const a of root.attributes)top['@'+a.name]=a.value;
+ for(const k in top)lines.push(`${k}=${top[k]}`);
+ const kids=[...root.children],seen={};
+ kids.forEach(el=>{seen[el.nodeName]=(seen[el.nodeName]||0)+1});
+ const idx={};
+ kids.forEach(el=>{const dup=seen[el.nodeName]>1;idx[el.nodeName]=(idx[el.nodeName]||0)+1;
+  lines.push(`[${el.nodeName}${dup?'_'+idx[el.nodeName]:''}]`);
+  const flat=xflat(xobj(el),'',{});
+  for(const k in flat)lines.push(`${k||'value'}=${flat[k]}`);
+  lines.push('')});
+ return lines.join('\n').trim()}
+X('xml-to-ini','data','XML to INI','Each top-level element becomes an INI section.','INI','Paste XML',async s=>xIni(s));
+function phpVal(v){if(v===null||v===undefined)return'null';if(typeof v=='number')return String(v);if(typeof v=='boolean')return v?'true':'false';return"'"+String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'"}
+function phpArr(v,ind){const pad='    '.repeat(ind);
+ if(Array.isArray(v))return v.length?'[\n'+v.map(x=>pad+'    '+phpArr(x,ind+1)+',').join('\n')+'\n'+pad+']':'[]';
+ if(v&&typeof v=='object'){const en=Object.entries(v);return en.length?'[\n'+en.map(([k,val])=>pad+'    '+phpVal(k)+' => '+phpArr(val,ind+1)+',').join('\n')+'\n'+pad+']':'[]'}
+ return phpVal(v)}
+X('xml-to-php-array','data','XML to PHP array','Generate a PHP array literal from an XML structure.','PHP','Paste XML',async s=>'<?php\nreturn '+phpArr(xjson(s),0)+';\n');
 const AMF={amw:{l:'Canvas width (px)',t:'num',ph:'Use SVG size'},amh:{l:'Canvas height (px)',t:'num',ph:'Use SVG size'},amd:{l:'Duration (seconds)',t:'num',v:5},amf:{l:'Frame rate',t:'sel',v:'60',o:[['24','24 fps'],['30','30 fps'],['60','60 fps']]},ambg:{l:'Background',t:'sel',v:'#ff000000',o:[['#ff000000','Black'],['#ffffffff','White'],['#00000000','Transparent']]},amfit:{l:'Fit SVG',t:'sel',v:'contain',o:[['contain','Fit inside canvas'],['cover','Fill canvas'],['none','Original size, centered']]}};
 Object.assign(FD,AMF);
 const mmul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
@@ -1501,7 +1572,7 @@ function convView(box,units,fn,da,db,note,top){
 
 /* ================= views ================= */
 function fileView(t,box){
- box.innerHTML=`<div class="panel"><label class="drop" id="dz"><input type="file" id="fi" ${t.multi===false?'':'multiple'} accept="${t.acc||''}"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose ${t.multi===false?'a file':'files'}</b><span>or drop ${t.multi===false?'it':'them'} here</span><small id="fn"></small></label><div id="trimbox" hidden></div><div class="fields" id="fl"></div><details class="grp" id="more" hidden><summary>More settings</summary><div class="in"><div class="fields" id="fl2"></div></div></details>${t.note?`<small class="n">${esc(t.note)}</small>`:''}<button class="btn big" id="go">Convert</button><div class="stat"><progress id="pg" value="0" max="1" hidden></progress><div id="st" role="status"></div></div></div><div id="res"></div>`;
+ box.innerHTML=`<div class="panel"><label class="drop" id="dz"><input type="file" id="fi" ${t.multi===false?'':'multiple'} accept="${t.acc||''}"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose ${t.multi===false?'a file':'files'}</b><span>or drop ${t.multi===false?'it':'them'} here</span><small id="fn"></small></label><div id="trimbox" hidden></div><div class="fields" id="fl"></div><details class="grp" id="more" hidden><summary>More settings</summary><div class="in"><div class="fields" id="fl2"></div></div></details>${t.note?`<small class="n">${esc(t.note)}</small>`:''}<button class="btn big" id="go">Convert</button><button class="btn" id="fcancel" type="button" hidden style="width:100%;margin-top:10px">Cancel</button><div class="stat"><progress id="pg" value="0" max="1" hidden></progress><div id="st" role="status"></div></div></div><div id="res"></div>`;
  const fi=$('#fi'),dz=$('#dz');let tr=null;fi.onchange=()=>{$('#fn').textContent=[...fi.files].map(f=>f.name).join(', ');if(!t.trim)return;if(tr){tr.destroy();tr=null}if(fi.files[0])tr=trimmer($('#trimbox'),fi.files[0],(ss,len)=>{const a=$('#f_ss'),b=$('#f_t');if(a)a.value=ss||'';if(b)b.value=len||''})};
  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');fi.files=e.dataTransfer.files;fi.onchange()};
@@ -1515,7 +1586,7 @@ function fileView(t,box){
  if(t.trim){const sync=()=>{if(tr)tr.set(+$('#f_ss').value||0,+$('#f_t').value||0)};$('#f_ss').oninput=sync;$('#f_t').oninput=sync}
  const go=$('#go');go.onclick=async()=>{const files=[...fi.files];if(!files.length){status(0,'');$('#st').innerHTML='<span class="err">Choose a file first.</span>';return}
   const o={};for(const k of t.f||[]){const e=$('#f_'+k);o[k]=e.type=='checkbox'?e.checked:e.value}
-  go.disabled=true;$('#st').textContent='';try{await JOBS.run(t.n,files.map(f=>f.name).join(', '),()=>t.run(files,o,t));status(1,'Done.')}catch(e){console.error(e);status(0,'');$('#st').innerHTML=e&&e.message=='Cancelled.'?'Cancelled.':'<span class="err">'+esc(e.message||e)+'</span>'}go.disabled=false}}
+  go.disabled=true;$('#st').textContent='';const fc=$('#fcancel');let cj=null;fc.hidden=false;fc.disabled=false;fc.onclick=()=>{if(cj){fc.disabled=true;$('#st').textContent='Cancelling...';JOBS.cancel(cj)}};try{const pr=JOBS.run(t.n,files.map(f=>f.name).join(', '),()=>t.run(files,o,t));cj=JOBS.cur;await pr;status(1,'Done.')}catch(e){console.error(e);status(0,'');$('#st').innerHTML=e&&e.message=='Cancelled.'?'Cancelled.':'<span class="err">'+esc(e.message||e)+'</span>'}fc.hidden=true;go.disabled=false}}
 function textView(t,box){
  box.innerHTML=`<div class="panel tio"><label class="fld"><span>Input</span><textarea id="ti" spellcheck="false" placeholder="${esc(t.ph)}"></textarea></label><label class="fld"><span>Result</span><textarea id="to" readonly spellcheck="false"></textarea></label><div class="row"><button class="btn" id="cp">Copy result</button><button class="btn" id="dl">Download</button></div><div id="st" role="status"></div></div>`;
  let tm;const go=async()=>{const s=$('#ti').value;if(!s.trim()&&t.id!='word-counter'){$('#to').value='';$('#st').textContent='';return}
@@ -1540,7 +1611,7 @@ async function curView(box){box.innerHTML='<div class="panel">Loading live rates
  catch(e){box.innerHTML='<div class="panel"><span class="err">Could not load live rates. Check your connection and reload.</span></div>'}}
 function openTool(t){const el=$('#tool');document.title=t.n+' - Conv;ERT';
  el.innerHTML=`<a class="back" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>All converters</a><div class="th"><i class="ic lg" style="--h:${CATS[t.c][1]}">${ico(t.id,t.b)}</i><div><h1>${esc(t.n)}</h1><p>${esc(t.d)}</p></div></div><div id="body"></div>`;const b=$('#body');
- if(t.k=='lyrics')LY.view(b);else if(t.k=='enh')ENH.view(b);else if(t.k=='esr')ESR.view(b);else if(t.k=='viz')VZ.view(b);else if(t.k=='file')fileView(t,b);else if(t.k=='text')textView(t,b);else if(t.k=='b64img')b64ImgView(b);else if(t.k=='qr')qrView(b);else if(t.k=='zip')zipView(b);else if(t.k=='unit')convView(b,Object.keys(UN[t.u][1]),convU(t.u),...UD[t.u]);else curView(b)}
+ if(t.k=='lyrics')LY.view(b);else if(t.k=='esr')ESR.view(b);else if(t.k=='viz')VZ.view(b);else if(t.k=='file')fileView(t,b);else if(t.k=='text')textView(t,b);else if(t.k=='b64img')b64ImgView(b);else if(t.k=='qr')qrView(b);else if(t.k=='zip')zipView(b);else if(t.k=='unit')convView(b,Object.keys(UN[t.u][1]),convU(t.u),...UD[t.u]);else curView(b)}
 
 /* ================= audio spectrum visualizer ================= */
 const VZ=(()=>{
@@ -1584,7 +1655,7 @@ function view(box){
  <div class="fields">${sel('bg','Background',[['black','Solid black'],['video','Uploaded video'],['art','Traced artwork']])}${sel('size','Canvas size',Object.entries(SIZES))}
  <label class="fld"><span>Bar color</span><input type="color" id="vz_color" value="#ffffff"></label>${rng('n','Bar count',16,128,64,2)}</div>
  <details class="grp"><summary>More settings<small>bar shape, motion, artwork</small></summary><div class="in"><div class="fields">
- <label class="fld wide"><span>Artwork file (e.g. from Image to SVG)</span><input type="file" id="vz_artfile" accept=".svg,image/*"></label>
+ <label class="fld wide"><span>Artwork file (SVG or image)</span><input type="file" id="vz_artfile" accept=".svg,image/*"></label>
  ${rng('bw','Bar width',2,30,8)}${rng('gap','Bar spacing',0,24,7)}${rng('sens','Sensitivity / height',0.2,2.5,1,0.05)}${rng('rel','Smoothness (decay, s)',0.04,0.4,0.14,0.01)}${rng('pos','Vertical position (%)',20,85,50)}${rng('dim','Darken background (%)',0,90,25)}</div></div></details>
  <button class="btn big" type="button" id="vz_rec" disabled>Download Video</button><button class="btn" type="button" id="vz_cancel" hidden style="width:100%;margin-top:10px">Cancel recording</button>
  <div class="stat"><progress id="pg" value="0" max="1" hidden></progress><div id="st" role="status"></div></div></div><div id="res"></div>`;
@@ -1919,226 +1990,6 @@ function view(box){
 return{view,parse}})();
 add({id:'lyrics-video',c:'media',n:'Lyrics Video Maker',d:'Search a song, tap it to load its synced lyrics (.lrc), pick an animated style, preview it and export a video.',b:'LRC',k:'lyrics'});
 
-/* ================= image to high resolution (1080p enhancer) =================
-   Band-parallel architecture, zero dependencies, inline Blob workers (works on GitHub Pages).
-   The output is cut into horizontal bands. Every worker owns one band and keeps the whole (small)
-   source image, so no pixel data is exchanged between workers: each band is computed with a halo of
-   extra rows that is sized from the pipeline's own dependency radii (blur radii, back-projection depth),
-   which makes the stitched result identical to a single-thread run.
-
-   Per worker:
-     L1  source: RGB -> YCbCr, Sobel structure tensor (smoothed), JPEG block-grid detection
-     L2  denoise (cached per Denoise): 8x8 deblocking, anisotropic edge-guided 3x3, chroma smoothing
-     L3  band upscale: Catmull-Rom blended with a steering-kernel (oriented Gaussian) regression,
-         anti-ringing clamp to the 4 nearest source samples
-     L4  iterative back-projection: simulate the downscale, upsample the residual, add it back, so the
-         enlarged image stays consistent with the real source samples (cached per Recovery)
-     L5  3-band detail (1px / 3px / 9px box-blur bands), gated by an edge mask and noise-cored,
-         halo-limited, S-curve tone, Bayer ordered dither (runs on every slider move, ~tens of ms)
-   enhWorker is serialised with toString(), so it must not touch anything outside itself. */
-function enhWorker(){
-const clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-const WX=new Float32Array(4);
-/* Catmull-Rom weights for the 4 taps around a sample position */
-const cw=(t,o)=>{const t2=t*t,t3=t2*t;o[0]=-.5*t3+t2-.5*t;o[1]=1.5*t3-2.5*t2+1;o[2]=-1.5*t3+2*t2+.5*t;o[3]=.5*t3-.5*t2};
-/* 8x8 Bayer matrix as a threshold in [-0.5, 0.5) */
-const BAY=new Float32Array(64);
-for(let y=0;y<8;y++)for(let x=0;x<8;x++){let v=0;for(let b=0;b<3;b++)v|=((((x^y)>>b)&1)<<(2*(2-b)+1))|(((y>>b)&1)<<(2*(2-b)));BAY[y*8+x]=(v+.5)/64-.5}
-/* separable box blur, edge clamped, running sum */
-function boxBlur(src,w,h,r,out,tmp){tmp=tmp||new Float32Array(w*h);out=out||new Float32Array(w*h);const inv=1/(2*r+1);
- for(let y=0;y<h;y++){const o=y*w;let s=0;for(let k=-r;k<=r;k++)s+=src[o+clamp(k,0,w-1)];
-  for(let x=0;x<w;x++){tmp[o+x]=s*inv;s+=src[o+clamp(x+r+1,0,w-1)]-src[o+clamp(x-r,0,w-1)]}}
- for(let x=0;x<w;x++){let s=0;for(let k=-r;k<=r;k++)s+=tmp[clamp(k,0,h-1)*w+x];
-  for(let y=0;y<h;y++){out[y*w+x]=s*inv;s+=tmp[clamp(y+r+1,0,h-1)*w+x]-tmp[clamp(y-r,0,h-1)*w+x]}}
- return out}
-function sobel(Y,w,h,gx,gy,mag){
- for(let y=0;y<h;y++){const r0=Math.max(0,y-1)*w,r1=y*w,r2=Math.min(h-1,y+1)*w;
-  for(let x=0;x<w;x++){const xa=x>0?x-1:0,xb=x<w-1?x+1:x,i=r1+x,a=Y[r0+xa],b=Y[r0+x],c=Y[r0+xb],d=Y[r1+xa],f=Y[r1+xb],g=Y[r2+xa],hh=Y[r2+x],k=Y[r2+xb],
-   sx=((c+2*f+k)-(a+2*d+g))/8,sy=((g+2*hh+k)-(a+2*b+c))/8;
-   if(gx){gx[i]=sx;gy[i]=sy}if(mag)mag[i]=Math.sqrt(sx*sx+sy*sy)}}}
-/* ---- JPEG block-grid detection and deblocking (source domain) ---- */
-function blockiness(Y,w,h){if(w<24||h<24)return{onX:false,onY:false};
- const sx=new Float64Array(8),sy=new Float64Array(8);
- for(let y=0;y<h;y+=2){const o=y*w;for(let x=1;x<w;x++)sx[x&7]+=Math.abs(Y[o+x]-Y[o+x-1])}
- for(let y=1;y<h;y++){const o=y*w,p=o-w;for(let x=0;x<w;x+=2)sy[y&7]+=Math.abs(Y[o+x]-Y[p+x])}
- const f=a=>{let bi=0;for(let i=1;i<8;i++)if(a[i]>a[bi])bi=i;let s=0;for(let i=0;i<8;i++)if(i!==bi)s+=a[i];return{p:bi,r:a[bi]/(s/7+1e-6)}};
- const X=f(sx),Z=f(sy);return{onX:X.r>1.12,onY:Z.r>1.12,px:X.p,py:Z.p,rx:X.r,ry:Z.r}}
-function deblock(Y,w,h,b,dn){const T=2+16*dn,T2=1.5*T;
- if(b.onX)for(let y=0;y<h;y++){const o=y*w;for(let x=Math.max(2,b.px||8);x<w-1;x+=8){const a=Y[o+x-2],p=Y[o+x-1],c=Y[o+x],d=Y[o+x+1],s=c-p,as=Math.abs(s);
-  if(as<T2&&Math.abs(a-p)<T&&Math.abs(c-d)<T){const adj=s*.6*(1-as/T2);Y[o+x-1]=p+adj*.5;Y[o+x]=c-adj*.5;Y[o+x-2]=a+adj*.2;Y[o+x+1]=d-adj*.2}}}
- if(b.onY)for(let y=Math.max(2,b.py||8);y<h-1;y+=8){const o=y*w;for(let x=0;x<w;x++){const a=Y[o-2*w+x],p=Y[o-w+x],c=Y[o+x],d=Y[o+w+x],s=c-p,as=Math.abs(s);
-  if(as<T2&&Math.abs(a-p)<T&&Math.abs(c-d)<T){const adj=s*.6*(1-as/T2);Y[o-w+x]=p+adj*.5;Y[o+x]=c-adj*.5;Y[o-2*w+x]=a+adj*.2;Y[o+w+x]=d-adj*.2}}}}
-
-let S=null,C=null,B=null;
-self.onmessage=e=>{const m=e.data;try{if(m.type==='load')load(m);else if(m.type==='run')run(m)}catch(err){self.postMessage({type:'error',id:m.id,message:String(err&&err.message||err)})}};
-
-/* L1: colour decoupling + structure tensor (once per image) */
-function load(m){const t0=performance.now(),w=m.w,h=m.h,n=w*h,d=new Uint8ClampedArray(m.buf);
- let hasA=false;for(let p=3;p<d.length;p+=4)if(d[p]<255){hasA=true;break}
- const Y=new Float32Array(n),Cb=new Float32Array(n),Cr=new Float32Array(n),A=hasA?new Float32Array(n):null;
- for(let i=0,p=0;i<n;i++,p+=4){const r=d[p],g=d[p+1],b=d[p+2];
-  Y[i]=.299*r+.587*g+.114*b;Cb[i]=128-.168736*r-.331264*g+.5*b;Cr[i]=128+.5*r-.418688*g-.081312*b;if(A)A[i]=d[p+3]}
- let gx=new Float32Array(n),gy=new Float32Array(n);sobel(Y,w,h,gx,gy,null);
- let jxx=new Float32Array(n),jyy=new Float32Array(n),jxy=new Float32Array(n);
- for(let i=0;i<n;i++){jxx[i]=gx[i]*gx[i];jyy[i]=gy[i]*gy[i];jxy[i]=gx[i]*gy[i]}
- gx=gy=null;const tmp=new Float32Array(n);jxx=boxBlur(jxx,w,h,1,null,tmp);jyy=boxBlur(jyy,w,h,1,null,tmp);jxy=boxBlur(jxy,w,h,1,null,tmp);
- const MAG=new Float32Array(n),TX=new Float32Array(n),TY=new Float32Array(n),COH=new Float32Array(n),FL=new Float32Array(n);
- for(let i=0;i<n;i++){const a=Math.max(0,jxx[i]),b=Math.max(0,jyy[i]),c=jxy[i],tr=a+b,df=a-b,th=.5*Math.atan2(2*c,df); /* running-sum blur can drift slightly negative: never sqrt a negative */
-  const mg=Math.sqrt(tr);MAG[i]=mg;COH[i]=tr>1e-3?Math.min(1,Math.sqrt(df*df+4*c*c)/tr):0;TX[i]=-Math.sin(th);TY[i]=Math.cos(th);FL[i]=Math.exp(-mg*mg/200)} /* tangent = along the edge; FL: 1 flat, 0 strong edge */
- S={w,h,tw:m.tw,th:m.th,y0:m.y0,y1:m.y1,Y,Cb,Cr,A,MAG,TX,TY,COH,FL,blk:blockiness(Y,w,h),loadMs:performance.now()-t0,fresh:true};C=null;B=null}
-
-/* L2: deblock + anisotropic edge-guided denoise (cached per Denoise) */
-function source(dn){if(C&&C.dn===dn)return C;const{w,h,TX,TY,COH,FL}=S,n=w*h;let Yd=S.Y,Cbd=S.Cb,Crd=S.Cr;
- if(dn>.001){Yd=S.Y.slice();if(S.blk.onX||S.blk.onY)deblock(Yd,w,h,S.blk,dn);
-  const sigR=5+28*dn,range=sigR*3,inv=255/range,lut=new Float32Array(256);
-  for(let k=0;k<256;k++){const v=k/inv;lut[k]=Math.exp(-v*v/(2*sigR*sigR))}
-  let src=Yd;const passes=dn>.55?2:1;
-  for(let p=0;p<passes;p++){const out=new Float32Array(n);
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,c=src[i],a=dn*FL[i];
-    if(a<.01){out[i]=c;continue}
-    const dk=COH[i]*(1-FL[i]),tx=TX[i],ty=TY[i];let sum=c,ws=1;
-    for(let dy=-1;dy<=1;dy++){const yy=clamp(y+dy,0,h-1)*w;for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;
-     const v=src[yy+clamp(x+dx,0,w-1)],df=v>c?v-c:c-v;if(df>=range)continue;
-     const dt=(dx*tx+dy*ty)*((dx&&dy)?.7071:1),wt=lut[(df*inv)|0]*(1-dk*(1-dt*dt)); /* keep neighbours along the edge, suppress across it */
-     sum+=wt*v;ws+=wt}}
-    out[i]=c+a*(sum/ws-c)}
-   src=out}
-  Yd=src;
-  const r=dn>.6?2:1,bcb=boxBlur(S.Cb,w,h,r),bcr=boxBlur(S.Cr,w,h,r),ocb=new Float32Array(n),ocr=new Float32Array(n);
-  for(let i=0;i<n;i++){const k=clamp(dn*(.35+.65*FL[i])*1.1,0,1);ocb[i]=S.Cb[i]+(bcb[i]-S.Cb[i])*k;ocr[i]=S.Cr[i]+(bcr[i]-S.Cr[i])*k}
-  Cbd=ocb;Crd=ocr}
- C={dn,Yd,Cbd,Crd};B=null;return C}
-
-/* L3 + L4: upscale this worker's band (plus halo rows) and back-project (cached per Denoise + Recovery) */
-function band(dn,rec){const t0=performance.now(),c=source(dn),{w,h,tw,th,y0,y1,MAG,COH,TX,TY}=S,Yd=c.Yd,
- scale=tw/w,sx=w/tw,sy=h/th,kk=clamp(Math.round(scale/1.5),1,4),
- rho=rec>0&&scale>1.05?rec/100*.9:0,iters=rho>0?2:0,rb=Math.max(1,Math.round(scale/2)),mdep=rb+Math.ceil(scale)+3,
- H=iters*mdep+9*kk+4,by0=Math.max(0,y0-H),by1=Math.min(th,y1+H),bh=by1-by0,own=y1-y0,off=y0-by0,NB=tw*bh;
-  const XI=new Int32Array(tw*4),XW=new Float32Array(tw*4),FXs=new Float32Array(tw),X0=new Int32Array(tw),X1=new Int32Array(tw),XT=new Float32Array(tw);
- for(let x=0;x<tw;x++){const f=(x+.5)*sx-.5,ix=Math.floor(f);FXs[x]=f;cw(f-ix,WX);for(let k=0;k<4;k++){XI[x*4+k]=clamp(ix-1+k,0,w-1);XW[x*4+k]=WX[k]}X0[x]=clamp(ix,0,w-1);X1[x]=clamp(ix+1,0,w-1);XT[x]=clamp(f-ix,0,1)}
- const YI=new Int32Array(bh*4),YW=new Float32Array(bh*4),FYs=new Float32Array(bh);
- for(let r=0;r<bh;r++){const f=(by0+r+.5)*sy-.5,iy=Math.floor(f);FYs[r]=f;cw(f-iy,WX);for(let k=0;k<4;k++){YI[r*4+k]=clamp(iy-1+k,0,h-1);YW[r*4+k]=WX[k]}}
- const Yb=new Float32Array(NB),LOs=iters?new Float32Array(NB):null,HIs=iters?new Float32Array(NB):null,
-  Cbo=new Float32Array(tw*own),Cro=new Float32Array(tw*own),Ao=S.A?new Float32Array(tw*own):null;
- const bic=(a,xo,yo)=>{let s=0;for(let j=0;j<4;j++){const row=YI[yo+j]*w;s+=(a[row+XI[xo]]*XW[xo]+a[row+XI[xo+1]]*XW[xo+1]+a[row+XI[xo+2]]*XW[xo+2]+a[row+XI[xo+3]]*XW[xo+3])*YW[yo+j]}return s};
- const bicC=(a,xo,yo)=>{const r1=YI[yo+1]*w,r2=YI[yo+2]*w,x1=XI[xo+1],x2=XI[xo+2],p=a[r1+x1],q=a[r1+x2],r=a[r2+x1],s=a[r2+x2];return clamp(bic(a,xo,yo),Math.min(p,q,r,s),Math.max(p,q,r,s))};
- /* steering-kernel regression: oriented Gaussian, long along the edge, narrow across it */
- const steer=(a,fx,fy,tx,ty,co)=>{const ix=Math.floor(fx),iy=Math.floor(fy),su=.8+1.3*co,iu=1/(2*su*su);let s=0,ws=0;
-  for(let j=-1;j<=2;j++){const yy=clamp(iy+j,0,h-1)*w,dy=iy+j-fy;for(let i=-1;i<=2;i++){const dx=ix+i-fx,u=dx*tx+dy*ty,v=dy*tx-dx*ty,wt=Math.exp(-(u*u*iu+v*v*2));ws+=wt;s+=wt*a[yy+clamp(ix+i,0,w-1)]}}
-  return ws>1e-6?s/ws:a[clamp(iy,0,h-1)*w+clamp(ix,0,w-1)]};
- for(let r=0;r<bh;r++){const yo=r*4,gy=by0+r,ny=Math.min(h-1,Math.floor((gy+.5)*sy)),chroma=r>=off&&r<off+own;
-  for(let x=0;x<tw;x++){const xo=x*4,o=r*tw+x,si=ny*w+Math.min(w-1,Math.floor((x+.5)*sx));
-   let v=bic(Yd,xo,yo);const k=COH[si]*ss(4,28,MAG[si])*.85;
-   if(k>.04)v+=(steer(Yd,FXs[x],FYs[r],TX[si],TY[si],COH[si])-v)*k;
-   const r1=YI[yo+1]*w,r2=YI[yo+2]*w,x1=XI[xo+1],x2=XI[xo+2],p=Yd[r1+x1],q=Yd[r1+x2],rr=Yd[r2+x1],s=Yd[r2+x2],lo=Math.min(p,q,rr,s),hi=Math.max(p,q,rr,s);
-   Yb[o]=clamp(v,lo,hi);if(iters){LOs[o]=lo;HIs[o]=hi}
-   if(chroma){const q2=(r-off)*tw+x;Cbo[q2]=bicC(c.Cbd,xo,yo);Cro[q2]=bicC(c.Crd,xo,yo);if(Ao)Ao[q2]=bicC(S.A,xo,yo)}}}
- /* L4: iterative back-projection against the denoised source samples */
- for(let it=0;it<iters;it++){const Bl=boxBlur(Yb,tw,bh,rb);let jlo=h,jhi=-1;
-  for(let j=0;j<h;j++){const t=(j+.5)*(th/h)-.5-by0;if(t>=0&&t<=bh-1){if(j<jlo)jlo=j;jhi=j}}
-  if(jhi<jlo)break;
-  const R=new Float32Array(w*(jhi-jlo+1));
-  for(let j=jlo;j<=jhi;j++){const ty=(j+.5)*(th/h)-.5-by0,r0=clamp(Math.floor(ty),0,bh-1),r1=Math.min(bh-1,r0+1),fy=clamp(ty-r0,0,1),a0=r0*tw,a1=r1*tw;
-   for(let i=0;i<w;i++){const txp=(i+.5)*(tw/w)-.5,c0=clamp(Math.floor(txp),0,tw-1),c1=Math.min(tw-1,c0+1),fx=clamp(txp-c0,0,1);
-    const ys=(Bl[a0+c0]*(1-fx)+Bl[a0+c1]*fx)*(1-fy)+(Bl[a1+c0]*(1-fx)+Bl[a1+c1]*fx)*fy;R[(j-jlo)*w+i]=Yd[j*w+i]-ys}}
-  const mg=6*rho;
-  for(let r=0;r<bh;r++){const f=FYs[r],jf=Math.floor(f),t=clamp(f-jf,0,1),ja=(clamp(jf,jlo,jhi)-jlo)*w,jb=(clamp(jf+1,jlo,jhi)-jlo)*w;
-   for(let x=0;x<tw;x++){const ia=X0[x],ib=X1[x],tx=XT[x],o=r*tw+x,
-    d=(R[ja+ia]*(1-tx)+R[ja+ib]*tx)*(1-t)+(R[jb+ia]*(1-tx)+R[jb+ib]*tx)*t;
-    Yb[o]=clamp(Yb[o]+rho*d,LOs[o]-mg,HIs[o]+mg)}}}
- /* edge mask, 1px/3px/9px bands and the halo limiter ranges */
- const mag=new Float32Array(NB),mk0=new Float32Array(NB),em=Math.max(1,scale*.8);sobel(Yb,tw,bh,null,null,mag);
- for(let i=0;i<NB;i++)mk0[i]=ss(3,24,mag[i]*em);
- const mask=boxBlur(mk0,tw,bh,1),B1=boxBlur(Yb,tw,bh,kk),B3=boxBlur(Yb,tw,bh,3*kk),B9=boxBlur(Yb,tw,bh,9*kk),LO=new Float32Array(NB),HI=new Float32Array(NB);
- for(let y=0;y<bh;y++){const r0=Math.max(0,y-1)*tw,r1=y*tw,r2=Math.min(bh-1,y+1)*tw;
-  for(let x=0;x<tw;x++){const xa=x>0?x-1:x,xb=x<tw-1?x+1:x,i=r1+x,a=Yb[r0+xa],b=Yb[r0+x],cc=Yb[r0+xb],d=Yb[r1+xa],e=Yb[i],f=Yb[r1+xb],g=Yb[r2+xa],hh=Yb[r2+x],k=Yb[r2+xb];
-   LO[i]=Math.min(a,b,cc,d,e,f,g,hh,k);HI[i]=Math.max(a,b,cc,d,e,f,g,hh,k)}}
- B={key:dn+'|'+rec,tw,bh,off,own,Yb,Cbo,Cro,Ao,mask,B1,B3,B9,LO,HI,buildMs:performance.now()-t0}}
-
-/* L5: multi-band micro-contrast, S-curve, Bayer dither (cheap, runs on every slider move) */
-function run(m){const t0=performance.now();if(!S)throw new Error('No image loaded.');
- const dn=clamp(m.denoise/100,0,1),rec=clamp(m.recover,0,100),key=dn+'|'+rec;
- if(!B||B.key!==key)band(dn,rec);
- const{tw,off,own,Yb,Cbo,Cro,Ao,mask,B1,B3,B9,LO,HI}=B,cl=clamp(m.clarity/100,0,1.5),ct=clamp(m.contrast/100,0,1),out=new Uint8ClampedArray(tw*own*4),ts=performance.now(),y0=S.y0;
- const nf0=.8+3.2*dn,gF0=cl*1.8,gM0=cl*.8,gC0=cl*.45,amt=ct*.55;
- for(let r=0;r<own;r++){const by=((y0+r)&7)*8,rowB=(r+off)*tw,rowO=r*tw;
-  for(let x=0;x<tw;x++){const i=rowB+x,q=rowO+x,yv=Yb[i],mk=mask[i],b1=B1[i],b3=B3[i];let f=yv-b1;
-   const nf=nf0*(1-mk);f=f>0?(f>nf?f-nf:0):(f<-nf?f+nf:0); /* core away noise-sized fine detail outside edges */
-   let y2=yv+gF0*(.1+.9*mk)*f+gM0*(.45+.55*mk)*(b1-b3)+gC0*(.6+.4*mk)*(b3-B9[i]); /* fine gated by the edge mask, medium and coarse mostly free */
-   if(!(y2===y2))y2=yv;
-   y2=clamp(y2,LO[i]-3,HI[i]+3);
-   let yn=clamp(y2/255,0,1);yn+=(yn*yn*(3-2*yn)-yn)*amt;y2=yn*255; /* subtle S-curve */
-   const cb=(Cbo[q]-128)||0,cr=(Cro[q]-128)||0,dt=BAY[by+(x&7)],p=q*4;
-   out[p]=y2+1.402*cr+dt;out[p+1]=y2-.344136*cb-.714136*cr+dt;out[p+2]=y2+1.772*cb+dt;out[p+3]=Ao?Ao[q]:255}}
- const now=performance.now(),extra=S.fresh?S.loadMs:0;S.fresh=false;
- self.postMessage({type:'result',id:m.id,y0:S.y0,y1:S.y1,buf:out.buffer,ms:Math.round(now-t0+extra),full:Math.round(S.loadMs+B.buildMs+(now-ts))},[out.buffer])}
-}
-const ENH=(()=>{
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-function plan(w,h){const[bw,bh]=w>=h?[1920,1080]:[1080,1920];let sc=Math.min(bw/w,bh/h),sw=w,sh=h;
- if(sc<1){if(Math.max(w,h)>2560){sw=Math.max(1,Math.round(w*sc));sh=Math.max(1,Math.round(h*sc))}sc=1} /* never shrink a mid-size image; only pre-fit huge ones */
- return{sw,sh,tw:Math.round(sw*sc),th:Math.round(sh*sc),scale:sc}}
-/* every worker holds the whole source, so fewer threads for bigger sources keeps memory sane */
-const poolSize=(srcPx,th)=>{const hw=navigator.hardwareConcurrency||4,cap=srcPx<5e5?6:srcPx<1.5e6?4:srcPx<4e6?3:2;return clamp(Math.min(hw-1,cap,Math.floor(th/160)),1,6)};
-function view(box){
- const rng=(id,l,v)=>`<label class="fld rng"><span>${l}<b id="v_en_${id}">${v}</b></span><input type="range" id="en_${id}" min="0" max="100" value="${v}"></label>`;
- box.innerHTML=`<div class="panel enh"><label class="drop" id="en_dz"><input type="file" id="en_file" accept="image/*,.svg"><span class="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/></svg></span><b>Choose an image</b><span>or drop it here</span><small id="en_name"></small></label>
- <div id="en_work" hidden><div class="enview" id="en_view"><div class="eninner" id="en_inner" style="--s:50%"><canvas id="en_v"></canvas><span class="entag l">Before</span><span class="entag r">After</span><div class="enline" id="en_line" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></div></div></div>
- <div class="row" style="margin-top:12px;align-items:center"><span class="enbadge" id="en_ms">Working...</span><span class="vzt" id="en_info"></span><button class="btn" type="button" id="en_zoom" style="margin-left:auto">View at 100%</button></div>
- <div class="fields">${rng('dn','Denoise',35)}${rng('rc','Recovery (back-projection)',55)}${rng('cl','Clarity / Detail',50)}${rng('ct','Contrast',25)}</div>
- <button class="btn big" type="button" id="en_dl" disabled>Download PNG</button></div>
- <div id="st" role="status" style="margin-top:12px;color:var(--mu);font-size:14px"></div></div>`;
- const q=id=>box.querySelector('#en_'+id),cv=q('v'),cx=cv.getContext('2d'),inner=q('inner'),line=q('line'),say=t=>{const s=box.querySelector('#st');if(s)s.textContent=t};
- /* before/after live in off-screen canvases; the visible canvas is composited by hand, so there is no CSS clip-path
-    on a huge canvas (some mobile GPUs drop tiles there and show black patches) */
- const cb=document.createElement('canvas'),ca=document.createElement('canvas');
- let pool=[],wurl=null,file=null,loaded=false,inflight=false,pending=false,seq=0,zoomed=false,tw=0,th=0,split=50,drag=false,job=null,raf=0;
- const draw=()=>{raf=0;if(!tw)return;const s=Math.round(split/100*tw);if(s>0)cx.drawImage(cb,0,0,s,th,0,0,s,th);if(s<tw)cx.drawImage(ca,s,0,tw-s,th,s,0,tw-s,th)};
- const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
- const kill=()=>{pool.forEach(w=>w.terminate());pool=[];loaded=inflight=pending=false;job=null};
- const fail=e=>{console.error(e);box.querySelector('#st').innerHTML='<span class="err">'+esc(e.message||e)+'</span>'};
- const timer=setInterval(()=>{if(!box.isConnected){kill();if(wurl)URL.revokeObjectURL(wurl);clearInterval(timer)}},1500);
- function finish(){const wall=Math.round(performance.now()-job.t0),n=pool.length;
-  ca.getContext('2d').putImageData(new ImageData(job.out,tw,th),0,0);
-  q('ms').textContent=`Last pass ${wall} ms · ${n} thread${n>1?'s':''}`;q('ms').title=`Slowest worker, full pipeline: ${job.full} ms`;q('dl').disabled=false;say('');job=null;inflight=false;redraw();if(pending)request()}
- const make=()=>{if(!window.Worker)throw new Error('This browser does not support Web Workers.');
-  if(!wurl)wurl=URL.createObjectURL(new Blob(['('+enhWorker.toString()+')()'],{type:'text/javascript'}));
-  const w=new Worker(wurl);
-  w.onmessage=e=>{const m=e.data;if(!pool.includes(w))return;if(!box.isConnected){kill();return}
-   if(m.type=='error'){inflight=false;job=null;fail(new Error(m.message));return}
-   if(!job||m.id!==job.id)return;
-   job.out.set(new Uint8ClampedArray(m.buf),m.y0*tw*4);job.full=Math.max(job.full,m.full);if(--job.left==0)finish()};
-  w.onerror=ev=>{if(pool.includes(w)){inflight=false;job=null;fail(new Error(ev.message||'The enhancer worker crashed.'))}};
-  return w};
- function request(){if(!pool.length||!loaded)return;if(inflight){pending=true;return}inflight=true;pending=false;
-  const id=++seq;job={id,left:pool.length,out:new Uint8ClampedArray(tw*th*4),t0:performance.now(),full:0};
-  const msg={type:'run',id,denoise:+q('dn').value,recover:+q('rc').value,clarity:+q('cl').value,contrast:+q('ct').value};pool.forEach(w=>w.postMessage(msg))}
- async function setFile(f){if(!f)return;file=f;q('name').textContent=f.name;
-  try{say('Reading image...');
-   const u=URL.createObjectURL(f),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+f.name));i.src=u});
-   const iw=im.naturalWidth||1024,ih=im.naturalHeight||1024,P=plan(iw,ih),c=document.createElement('canvas');c.width=P.sw;c.height=P.sh;
-   const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,P.sw,P.sh);
-   tw=P.tw;th=P.th;cb.width=ca.width=cv.width=tw;cb.height=ca.height=cv.height=th;
-   const bx=cb.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(im,0,0,tw,th);ca.getContext('2d').drawImage(cb,0,0);URL.revokeObjectURL(u);redraw();
-   const data=x.getImageData(0,0,P.sw,P.sh);kill();const n=poolSize(P.sw*P.sh,th);
-   for(let k=0;k<n;k++){const wk=make();pool.push(wk);const buf=k==n-1?data.data.buffer:data.data.buffer.slice(0);
-    wk.postMessage({type:'load',buf,w:P.sw,h:P.sh,tw,th,y0:Math.floor(k*th/n),y1:Math.floor((k+1)*th/n)},[buf])}
-   loaded=true;q('work').hidden=false;q('dl').disabled=true;q('ms').textContent='Working...';
-   q('info').textContent=`${iw}×${ih} → ${tw}×${th}`+(P.scale>1?` (${(tw/P.sw).toFixed(2)}×)`:' (enhanced at native size)');
-   say('Enhancing...');request()}
-  catch(e){fail(e)}}
- q('file').onchange=e=>setFile(e.target.files[0]);
- const dz=q('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');setFile(e.dataTransfer.files[0])};
- for(const id of['dn','rc','cl','ct'])q(id).addEventListener('input',e=>{box.querySelector('#v_en_'+id).textContent=e.target.value;request()});
- const setSplit=p=>{split=clamp(p,0,100);inner.style.setProperty('--s',split+'%');line.setAttribute('aria-valuenow',Math.round(split));redraw()};
- const mv=e=>{const r=inner.getBoundingClientRect();setSplit((e.clientX-r.left)/r.width*100)};
- inner.onpointerdown=e=>{if(zoomed&&!e.target.closest('.enline'))return;drag=true;inner.setPointerCapture(e.pointerId);mv(e);e.preventDefault()};
- inner.onpointermove=e=>{if(drag)mv(e)};inner.onpointerup=inner.onpointercancel=()=>{drag=false};
- line.onkeydown=e=>{if(e.key=='ArrowLeft'){setSplit(split-2);e.preventDefault()}else if(e.key=='ArrowRight'){setSplit(split+2);e.preventDefault()}};
- q('zoom').onclick=()=>{zoomed=!zoomed;inner.style.width=zoomed?tw+'px':'';q('view').classList.toggle('z',zoomed);q('zoom').textContent=zoomed?'Fit to screen':'View at 100%'};
- q('dl').onclick=()=>ca.toBlob(b=>{if(!b)return fail(new Error('Could not create the PNG.'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base(file.name)+'-'+th+'p-enhanced.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
-return{view}})();
-add({id:'image-to-high-resolution',c:'image',n:'Image to High Resolution',d:'Multi-thread 1080p upscaler: deblock, denoise, edge-steered upscale, back-projection and detail. Live before/after.',b:'HD',k:'enh'});
 
 /* ================= AI upscale (Real-ESRGAN family) =================
    Pick a model; each has its own pass count (stronger model = fewer passes), GPU/CPU advice and a time estimate.
@@ -2233,6 +2084,9 @@ function liveTile(m,e,k){
  if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE);S=Math.max(64,S);
  OV=Math.min(OV,Math.max(12,Math.round(S*.15)));
  return[S,OV]}
+(window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, Silueta)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'Silueta (Medium)',mb:43,file:'models/silueta.onnx',dl:null}]});
+(window.AIREG=window.AIREG||[]).push({group:'AI Upscale (Real-ESRGAN, SPAN)',cache:'cvert-esrgan-v1',items:Object.values(MODELS).map(m=>({name:m.name,mb:m.mb,file:'models/'+m.file,dl:m.fb||null}))});
+(window.AIREG=window.AIREG||[]).push({group:'Video background removal (RVM)',cache:'cvert-vbg-v1',items:[...new Map(Object.values(MODELS).map(m=>[m.file,{name:m.name.replace(/ \(FP16, high detail\)/,' (FP16)'),mb:m.mb,file:'models/'+m.file,dl:m.fb||null}])).values()]});
 async function fetchModel(m,say){
  const urls=['models/'+m.file].concat(m.fb?[m.fb]:[]);let cache=null;
  try{cache=await caches.open('cvert-esrgan-v1')}catch(e){}
@@ -2679,20 +2533,70 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
  const item=(j,n)=>{const run=j.status=='running',d=new Date(j.t0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),sec=((run?Date.now():(j.t1||j.t0))-j.t0)/1000|0;
   const outs=(j.outs||[]).map(o=>o.url?`<a class="fl" download="${esc(o.name)}" href="${o.url}">${I.dl}<span>${esc(o.name)}</span><em>${kb(o.size)}</em></a>`:`<div class="fl" style="opacity:.6">${I.dl}<span>${esc(o.name)}</span><em>not kept</em></div>`).join('');
   return `<div class="job ${j.status}" data-id="${j.id}" style="--i:${n}"><div class="ji">${esc(ini(j.tool))}</div><div class="jm"><div class="jh"><b>${esc(j.tool)}</b><span class="bd ${j.status}">${lab[j.status]||j.status}</span></div><small>${esc(j.label||'')}</small><small>${d} · ${run?'running for ':'took '}${dur(sec)}</small>${run?'<div class="pb"><i></i></div>':''}${j.err&&j.status=='failed'?`<div class="err">${esc(j.err)}</div>`:''}${outs}<div class="ja">${run?'<button class="dng" data-a="cancel" type="button">Cancel</button>':''}<button ${run?'':'class="dng"'} data-a="del" type="button">Delete</button></div></div></div>`};
+ /* ---- AI models on this device: what is downloaded, download all, delete ---- */
+ const MM={rows:[],busy:false,prog:{},open:true,ready:false,msg:''};
+ const mbs=n=>n>=1048576?(n/1048576).toFixed(n>=1.05e8?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+ const isHtml=r=>/html/i.test(r.headers.get('content-type')||'');
+ async function mmScan(){
+  const rows=[];
+  for(const g of(window.AIREG||[])){let c=null;try{c=await caches.open(g.cache)}catch(e){}
+   for(const it of g.items){const keys=[it.dl,it.file].filter(Boolean);let size=0,state='none';
+    if(c)for(const k of keys){try{const r=await c.match(k);if(r){size=(await r.blob()).size;if(size>5e4){state='cached';break}}}catch(e){}}
+    if(state=='none'){try{const r=await fetch(it.file,{method:'HEAD'});if(r.ok&&!isHtml(r)&&(+r.headers.get('content-length')||1e6)>5e4)state='site'}catch(e){}}
+    rows.push({id:g.cache+'|'+it.file,group:g.group,cache:g.cache,name:it.name,mb:it.mb,file:it.file,dl:it.dl,keys,state,size})}}
+  MM.rows=rows;MM.ready=true;draw()}
+ async function mmGet(r,ctl,dead){
+  const res=await fetch(r.dl,{signal:ctl.signal});if(!res.ok)throw new Error(r.name+': HTTP '+res.status);
+  const total=+res.headers.get('content-length')||r.mb*1048576;let buf=new Uint8Array(total+65536),got=0,last=0;
+  if(res.body&&res.body.getReader){const rd=res.body.getReader();
+   for(;;){const{done,value}=await rd.read();if(done)break;if(dead()){try{rd.cancel()}catch(e){}throw new Error('Cancelled.')}
+    if(got+value.length>buf.length){const nb=new Uint8Array(Math.max(buf.length*2,got+value.length));nb.set(buf.subarray(0,got));buf=nb}
+    buf.set(value,got);got+=value.length;
+    if(performance.now()-last>250){last=performance.now();MM.prog[r.id]=[got,total];draw()}}}
+  else{buf=new Uint8Array(await res.arrayBuffer());got=buf.length}
+  buf=buf.subarray(0,got);if(got<5e4||buf[0]==0x3C)throw new Error(r.name+': the download was not a model file.');
+  const c=await caches.open(r.cache);await c.put(r.dl,new Response(buf));
+  r.state='cached';r.size=got;delete MM.prog[r.id];draw()}
+ async function mmDownload(list){
+  if(MM.busy)return;const todo=list.filter(r=>r.dl&&r.state=='none');if(!todo.length){MM.msg='Nothing to download.';return draw()}
+  MM.busy=true;const ctl=new AbortController();let dead=false;
+  const job=JOBS.start('AI models',todo.length==1?'Downloading '+todo[0].name:'Downloading '+todo.length+' models',()=>{dead=true;ctl.abort()});
+  try{for(const r of todo){if(dead)break;await mmGet(r,ctl,()=>dead)}JOBS.end(job,dead?'cancelled':'done');MM.msg=dead?'Cancelled.':''}
+  catch(e){const cx=dead||e.name=='AbortError'||e.message=='Cancelled.';JOBS.end(job,cx?'cancelled':'failed',e);MM.msg=cx?'Cancelled.':e.message}
+  MM.busy=false;MM.prog={};await mmScan()}
+ async function mmDelete(list){
+  const t=list.filter(r=>r.state=='cached');if(!t.length)return;
+  if(!confirm(t.length==1?'Delete '+t[0].name+' from this device? You can download it again later.':'Delete '+t.length+' downloaded AI models from this device?'))return;
+  for(const r of t){try{const c=await caches.open(r.cache);for(const k of r.keys)await c.delete(k)}catch(e){}}
+  MM.msg='';await mmScan()}
+ const mmHtml=()=>{
+  if(!MM.ready)return `<details class="mm" ${MM.open?'open':''}><summary><b>AI models on this device</b><small>Checking...</small></summary></details>`;
+  const R=MM.rows,have=R.filter(r=>r.state=='cached'),can=R.filter(r=>r.dl&&r.state=='none'),bytes=have.reduce((a,r)=>a+r.size,0),canMb=Math.round(can.reduce((a,r)=>a+r.mb,0)),groups=[...new Set(R.map(r=>r.group))];
+  const row=r=>{const p=MM.prog[r.id],pct=p?Math.min(99,Math.round(p[0]/p[1]*100)):0,
+   badge=r.state=='cached'?`<span class="mmb ok">Downloaded · ${mbs(r.size)}</span>`:r.state=='site'?`<span class="mmb site">On your site (models folder)</span>`:`<span class="mmb no">${p?'Downloading '+pct+'%':'Not downloaded · about '+r.mb+' MB'}</span>`,
+   act=r.state=='cached'?`<button type="button" class="mmx dng" data-m="del" data-id="${esc(r.id)}">Delete</button>`:r.state=='site'?'':r.dl?`<button type="button" class="mmx" data-m="get" data-id="${esc(r.id)}" ${MM.busy?'disabled':''}>Download</button>`:`<span class="mmh">Put ${esc(r.file.split('/').pop())} in models/</span>`;
+   return `<div class="mmr"><div><b>${esc(r.name)}</b>${badge}${p?`<div class="mmp"><i style="width:${pct}%"></i></div>`:''}</div>${act}</div>`};
+  return `<details class="mm" ${MM.open?'open':''}><summary><b>AI models on this device</b><small>${have.length} downloaded${bytes?' · '+mbs(bytes):''} · ${can.length} not downloaded yet</small></summary>
+   <div class="mmtop"><button type="button" class="mmx" data-m="all" ${!can.length||MM.busy?'disabled':''}>Download all (${can.length}${canMb?' · ~'+canMb+' MB':''})</button><button type="button" class="mmx dng" data-m="delall" ${!have.length||MM.busy?'disabled':''}>Delete all</button>${MM.busy?'<button type="button" class="mmx dng" data-m="cancel">Cancel download</button>':''}</div>
+   ${MM.msg?`<div class="err">${esc(MM.msg)}</div>`:''}
+   ${groups.map(g=>`<div class="mmg">${esc(g)}</div>${R.filter(r=>r.group==g).map(row).join('')}`).join('')}
+   <small class="mmn">Models download once and are kept on this device. You can cancel a download with the button above or from the Working list below.</small></details>`};
+ body.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mm'))MM.open=e.target.open},true);
  const draw=()=>{const L=JOBS.list,run=L.filter(j=>j.status=='running').length,done=L.filter(j=>j.status=='done').length,bad=L.filter(j=>/failed|cancelled|interrupted/.test(j.status)).length;
   cnt.hidden=!run;cnt.textContent=run;paint();if(w.hidden)return;
   const f=L.filter(j=>tab=='all'||(tab=='run'&&j.status=='running')||(tab=='done'&&j.status=='done')||(tab=='bad'&&/failed|cancelled|interrupted/.test(j.status))),on=online(),si=swInfo[sw];
   sub.textContent=run?`${run} working now`:L.length?`${L.length} in history`:'Nothing yet';
   body.innerHTML=`<div class="sc"><div class="sr" style="--c:${on?'#2fb344':'#f59f00'}"><span class="si">${I.net}</span><div><b>Connection</b><small>${on?'You are online.':'You are offline. Local tools keep working.'}</small></div><span class="st2">${on?'Online':'Offline'}</span></div><div class="sr" style="--c:${si[1]}"><span class="si">${I.bolt}</span><div><b>Offline support</b><small>${si[2]}</small></div><span class="st2">${si[0]}</span></div></div>
+  ${mmHtml()}
   <div class="stats"><div><b>${run}</b><span>Running</span></div><div><b>${done}</b><span>Done</span></div><div><b>${bad}</b><span>Issues</span></div></div>
   <div class="tabs">${[['all','All'],['run','Running'],['done','Done'],['bad','Issues']].map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${tab==k}">${n}</button>`).join('')}</div>
   ${f.length?f.map(item).join(''):`<div class="none">${I.em}<b>${L.length?'No jobs in this tab':'No activity yet'}</b><span>${L.length?'Try another tab.':'Your conversions and their progress will appear here.'}</span></div>`}`};
  JOBS.sub(draw);
- const show=on=>{w.hidden=!on;document.body.style.overflow=on?'hidden':'';clearInterval(timer);if(on){draw();timer=setInterval(()=>{if(JOBS.list.some(j=>j.status=='running'))draw()},1000);if(history.state!=='act')history.pushState('act','')}};
+ const show=on=>{w.hidden=!on;document.body.style.overflow=on?'hidden':'';clearInterval(timer);if(on){mmScan();draw();timer=setInterval(()=>{if(JOBS.list.some(j=>j.status=='running'))draw()},1000);if(history.state!=='act')history.pushState('act','')}};
  $('#hist').onclick=()=>show(true);$('#aclose').onclick=()=>{show(false);if(history.state==='act')history.back()};
  addEventListener('popstate',()=>{if(!w.hidden)show(false)});addEventListener('online',draw);addEventListener('offline',draw);
  $('#aclear').onclick=()=>JOBS.clear();
- body.onclick=e=>{const t=e.target.closest('button[data-t]');if(t){tab=t.dataset.t;return draw()}const b=e.target.closest('button[data-a]');if(!b)return;const j=JOBS.list.find(x=>x.id==b.closest('.job').dataset.id);if(!j)return;b.dataset.a=='cancel'?JOBS.cancel(j):JOBS.remove(j)};
+ body.onclick=e=>{const mm=e.target.closest('button[data-m]');if(mm){const a=mm.dataset.m,r=MM.rows.find(x=>x.id==mm.dataset.id);MM.msg='';if(a=='cancel'){const j=JOBS.list.find(x=>x.status=='running'&&x.tool=='AI models');if(j)JOBS.cancel(j)}else if(a=='get'&&r)mmDownload([r]);else if(a=='del'&&r)mmDelete([r]);else if(a=='all'){const todo=MM.rows.filter(x=>x.dl&&x.state=='none');if(todo.length&&confirm('Download '+todo.length+' AI models (about '+Math.round(todo.reduce((s,x)=>s+x.mb,0))+' MB)? Wi-Fi is best.'))mmDownload(todo)}else if(a=='delall')mmDelete(MM.rows);return}const t=e.target.closest('button[data-t]');if(t){tab=t.dataset.t;return draw()}const b=e.target.closest('button[data-a]');if(!b)return;const j=JOBS.list.find(x=>x.id==b.closest('.job').dataset.id);if(!j)return;b.dataset.a=='cancel'?JOBS.cancel(j):JOBS.remove(j)};
  draw();addEventListener('load',()=>setTimeout(boot,3000))})();
 
 /* ================= video or audio chooser ================= */
@@ -2874,11 +2778,11 @@ zip:'<path d="M3 4h18v4H3zM5 8v12h14V8M12 8v2M12 12v2M12 16h.01"/>'
 };
 const IC={
 'video-to-mp4':['film','=MP4'],'video-to-webm':['film','=WEBM'],'video-to-gif':['film','=GIF'],'change-fps':'timer','compress-video':['film','minify'],'extract-audio':['film','note'],'audio-converter':'headphones','audio-visualizer':'wave','lyrics-video':'mic','video-background-remove':'personvid',
-'image-converter':'swap','resize-image':'expand','png-to-jpg':['=PNG','=JPG'],'jpg-to-png':['=JPG','=PNG'],'image-to-webp':['img','=WEBP'],'image-to-avif':['img','=AVIF'],'svg-to-png':['svg','=PNG'],'image-to-svg':['img','svg'],'image-to-base64':['img','=B64'],'base64-to-image':['=B64','img'],'heic-to-jpg':['=HEIC','=JPG'],'compress-image':['img','minify'],'remove-background':'scissors','image-to-text':['img','txt'],'qr-code-generator':'qr','image-to-high-resolution':'hd','ai-upscale-real-esrgan':'sparkles',
+'image-converter':'swap','resize-image':'expand','png-to-jpg':['=PNG','=JPG'],'jpg-to-png':['=JPG','=PNG'],'image-to-webp':['img','=WEBP'],'image-to-avif':['img','=AVIF'],'svg-to-png':['svg','=PNG'],'image-to-base64':['img','=B64'],'base64-to-image':['=B64','img'],'heic-to-jpg':['=HEIC','=JPG'],'compress-image':['img','minify'],'remove-background':'scissors','image-to-text':['img','txt'],'qr-code-generator':'qr','ai-upscale-real-esrgan':'sparkles',
 'merge-pdf':'merge','split-pdf':'split','rotate-pdf':'rotate','compress-pdf':['pdf','minify'],'pdf-to-jpg':['pdf','=JPG'],'pdf-to-text':['pdf','txt'],'pdf-to-word':['pdf','docx'],'pdf-to-excel':['pdf','xlsx'],'images-to-pdf':['img','pdf'],'text-to-pdf':['txt','pdf'],'docx-to-html':['docx','html'],'docx-to-text':['docx','txt'],'word-to-pdf':['docx','pdf'],'text-to-word':['txt','docx'],
 'svg-to-react':['svg','jsx'],'html-to-jsx':['html','jsx'],'px-to-rem':['=PX','=REM'],'rem-to-px':['=REM','=PX'],'color-converter':'drop','css-minify':['=CSS','minify'],'json-to-typescript':['json','=TS'],'markdown-to-html':['md','html'],'svg-to-alight-motion':['svg','=AM'],
 'json-formatter':['json','format'],'json-minify':['json','minify'],'json-to-yaml':['json','yaml'],'yaml-to-json':['yaml','json'],'csv-to-json':['csv','json'],'json-to-csv':['json','csv'],'base64-encode':['txt','=B64'],'base64-decode':['=B64','txt'],'url-encode':['txt','url'],'url-decode':['url','txt'],'hash-generator':'hash','number-base':'bin','timestamp':'clock',
-'xml-formatter':['xml','format'],'xml-minify':['xml','minify'],'xml-to-json':['xml','json'],'xml-to-json-minified':['xml','jsonmin'],'xml-to-jsonl':['xml','jsonl'],'xml-to-yaml':['xml','yaml'],'xml-to-csv':['xml','csv'],'xml-to-tsv':['xml','tsv'],'xml-to-markdown-table':['xml','md'],'xml-to-html-table':['xml','html'],'xml-to-sql':['xml','sql'],'xml-to-typescript':['xml','=TS'],'xml-to-text':['xml','txt'],'xml-to-paths':['xml','path'],'json-to-xml':['json','xml'],'yaml-to-xml':['yaml','xml'],'csv-to-xml':['csv','xml'],
+'xml-formatter':['xml','format'],'xml-minify':['xml','minify'],'xml-to-json':['xml','json'],'xml-to-json-minified':['xml','jsonmin'],'xml-to-jsonl':['xml','jsonl'],'xml-to-yaml':['xml','yaml'],'xml-to-csv':['xml','csv'],'xml-to-tsv':['xml','tsv'],'xml-to-markdown-table':['xml','md'],'xml-to-html-table':['xml','html'],'xml-to-sql':['xml','sql'],'xml-to-typescript':['xml','=TS'],'xml-to-text':['xml','txt'],'xml-to-paths':['xml','path'],'json-to-xml':['json','xml'],'yaml-to-xml':['yaml','xml'],'csv-to-xml':['csv','xml'],'xml-escape':['txt','=ESC'],'xml-unescape':['=ESC','txt'],'xml-strip-namespaces':['xml','=NS'],'xml-to-properties':['xml','=PROPS'],'properties-to-xml':['=PROPS','xml'],'xml-to-ini':['xml','=INI'],'xml-to-php-array':['xml','=PHP'],
 'case-converter':'case','word-counter':'count','sort-lines':'sort','remove-duplicates':'copy','slugify':'tag','html-to-text':['html','txt'],
 'convert-length':'ruler','convert-weight':'weight','convert-temperature':'thermo','convert-volume':'beaker','convert-area':'area','convert-speed':'gauge','convert-data':'hdd','convert-time':'hourglass','currency-converter':'coin',
 'csv-to-excel':['csv','xlsx'],'excel-to-csv':['xlsx','csv'],'excel-to-json':['xlsx','json'],'json-to-excel':['json','xlsx'],'extract-zip':'unzip','zip-compress':'zip'};
@@ -2887,7 +2791,7 @@ function ico(id,b){const m=IC[id];if(!m)return esc(b);const g=n=>n[0]=='='?lbl(n
 
 let cat='all';
 function card(t){return `<button class="card" data-id="${t.id}" style="--h:${CATS[t.c][1]}"><i class="ic">${ico(t.id,t.b)}</i><span class="tx"><b>${esc(t.n)}</b><span class="d">${esc(t.d)}</span></span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`}
-const FEAT=['remove-background','video-background-remove','ai-upscale-real-esrgan','image-to-high-resolution','image-to-text'];
+const FEAT=['remove-background','video-background-remove','ai-upscale-real-esrgan','image-to-text'];
 function featRow(){const l=FEAT.map(id=>T.find(t=>t.id==id)).filter(Boolean);if(!l.length)return'';
  return `<section class="sec"><h2>Featured AI tools<small>run on your device</small></h2><div class="rail">${l.map(t=>`<button class="card feat" data-id="${t.id}" style="--h:${CATS[t.c][1]}"><i class="ic lg">${ico(t.id,t.b)}</i><b>${esc(t.n)}</b><span class="d">${esc(t.d)}</span></button>`).join('')}</div></section>`}
 function renderHome(){const q=$('#q').value.trim().toLowerCase();

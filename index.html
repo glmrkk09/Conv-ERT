@@ -2295,6 +2295,7 @@ function blend(dst,dtw,im,dx0,dy0,rx,ry){
    if(k>=1){dst[di]=s[si];dst[di+1]=s[si+1];dst[di+2]=s[si+2]}
    else{dst[di]+=(s[si]-dst[di])*k;dst[di+1]+=(s[si+1]-dst[di+1])*k;dst[di+2]+=(s[si+2]-dst[di+2])*k}
    dst[di+3]=255}}}
+const inF=(ic,le)=>ic<0?-ic:(ic&&le>ic?ic/le:1); /* AI input size: a negative value is a scale (-.5 = half size), a positive one is a long-edge cap */
 function wins(L,S,ov){if(L<=S)return[[0,L]];const st=S-ov,a=[];let x=0;while(x+S<L){a.push([x,x+S]);x+=st}a.push([L-S,L]);return a}
 async function denoise(src,w,h,str,prog){
  if(str<=0)return src;
@@ -2323,7 +2324,7 @@ function view(box){
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
- <label class="fld"><span>AI input size</span><select id="es_in"><option value="0" selected>Full resolution</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
+ <label class="fld"><span>AI input size</span><select id="es_in"><option value="0" selected>Full resolution</option><option value="-0.75">75% size: about 2x faster</option><option value="-0.5">Half size: about 4x faster, softer</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
  <label class="fld"><span>Export format</span><select id="es_fmt"><option value="png" selected>PNG</option><option value="webp">WebP</option></select></label>
  ${rng('q','WebP quality',92)}</div>
  <div class="row" style="margin-top:12px"><button class="btn big" type="button" id="es_go" disabled>Upscale</button><button class="btn" type="button" id="es_cancel" hidden>Cancel</button></div>
@@ -2357,7 +2358,7 @@ function view(box){
  function caption(){
   const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],LG=lagCfg(),[S,OV]=liveTile(m,e,LG.cap);
   const w0=origImg?origImg.naturalWidth:1000,h0=origImg?origImg.naturalHeight:1000,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
-  const inCap=+q('in').value,longEdge0=Math.max(w0,h0),f0=inCap&&longEdge0>inCap?inCap/longEdge0:1,w1_=Math.round(w0*f0),h1_=Math.round(h0*f0),R2_=R/f0;
+  const inCap=+q('in').value,longEdge0=Math.max(w0,h0),f0=inF(inCap,longEdge0),w1_=Math.round(w0*f0),h1_=Math.round(h0*f0),R2_=R/f0;
   let est;
   if(R<1.05)est='This image is already at the max long edge. Raise it to upscale.';
   else{const secs=workArea(passDims(w1_,h1_,R2_,passesFor(m,R2_)),S,OV)*rate/1000/LG.duty+(+q('dn').value>0?w1_*h1_*8e-6*(e=='wasm'?3:1):0);
@@ -2418,7 +2419,7 @@ function view(box){
   try{
    const w0=origImg.naturalWidth||1024,h0=origImg.naturalHeight||1024,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
-   const LG=lagCfg(),fR=(()=>{const ic=+q('in').value,le=Math.max(w0,h0);return ic&&le>ic?ic/le:1})(),rid=pickModel(mid,R/fR);
+   const LG=lagCfg(),fR=inF(+q('in').value,Math.max(w0,h0)),rid=pickModel(mid,R/fR);
    if(rid!=mid){try{await getSession(rid,say);mid=rid;m=MODELS[rid]}catch(e){console.warn('Routed model unavailable, keeping the selected one:',e);say(MODELS[rid].name+' not found in ./models, using '+m.name+' instead.',1)}}
    let hok=true;try{await getSession(mid,say)}catch(e){if(!m.isHalf)throw e;console.warn('FP16 model failed to load:',e);hok=false}
    if(m.isHalf&&hok&&!(ep=='webgpu'&&await fp16Ok()))hok=false;
@@ -2428,7 +2429,7 @@ function view(box){
    /* The tile grid below always runs over whatever pixel buffer we hand it - a large original is what actually
       drives the long run times (cost scales with area), independent of GPU/CPU. If the person capped the AI
       input size, shrink the source first and scale R up to compensate, so the final output size is unchanged. */
-   const inCap=+q('in').value,longEdge=Math.max(w0,h0),f=inCap&&longEdge>inCap?inCap/longEdge:1;
+   const inCap=+q('in').value,longEdge=Math.max(w0,h0),f=inF(inCap,longEdge);
    const w1=Math.max(1,Math.round(w0*f)),h1=Math.max(1,Math.round(h0*f)),R2=R/f;
    const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(origImg,0,0,w0,h0);
    let srcData;

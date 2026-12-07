@@ -2110,35 +2110,35 @@ const MODELS={
     GPU) fixes both the redundant compute and the big-tile memory thrashing. */
  general:{name:'Real-ESRGAN General x4v3',rank:5,tag:'#5 smoothest, can look waxy',file:'realesr-general-x4v3.onnx',fb:HF+'realesr-general-x4v3.onnx',mb:4.6,passes:1,speed:'Fast',
   desc:'Light all-rounder for photos and general images. Small and quick.',need:'CPU is fine. GPU makes it much faster.',gpuNeed:0,
-  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,16],webgpu:[192,16]}},
- plus16:{name:'Real-ESRGAN x4plus (FP16)',rank:8,tag:'#8 max detail, heavy',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:1,speed:'Heavy',
+  ms:{wasm:.12,webgpu:.01},tile:{wasm:[112,8],webgpu:[256,8]}},
+ plus16:{name:'Real-ESRGAN x4plus (FP16)',rank:8,tag:'#8 max detail, heavy',file:'realesrgan_x4plus_fp16.onnx',mb:33,passes:1,hr:64,speed:'Heavy',
   desc:'Highest detail for photos. Half-size file, same look as FP32.',need:'GPU recommended. On CPU it is very slow.',gpuNeed:1,
-  ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,16],webgpu:[128,16]}},
- plus:{name:'Real-ESRGAN x4plus (FP32)',rank:9,tag:'#9 same as FP16, bigger',file:'realesrgan_x4plus.onnx',fb:HF+'realesrgan-x4plus.onnx',mb:67,passes:1,half:'plus16',speed:'Heaviest',
+  ms:{wasm:1.3,webgpu:.05},tile:{wasm:[96,8],webgpu:[256,8]}},
+ plus:{name:'Real-ESRGAN x4plus (FP32)',rank:9,tag:'#9 same as FP16, bigger',file:'realesrgan_x4plus.onnx',fb:HF+'realesrgan-x4plus.onnx',mb:67,passes:1,half:'plus16',hr:64,speed:'Heaviest',
   desc:'Highest detail for photos, full precision. Biggest download and memory use.',need:'GPU needed in practice. CPU is extremely slow.',gpuNeed:2,
-  ms:{wasm:1.3,webgpu:.07},tile:{wasm:[96,16],webgpu:[128,16]}},
- anime:{name:'Real-ESRGAN x4plus Anime 6B',rank:10,tag:'best for anime/art',file:'RealESRGAN_x4plus_anime_6B.onnx',mb:18,passes:1,speed:'Medium',
+  ms:{wasm:1.3,webgpu:.07},tile:{wasm:[96,8],webgpu:[256,8]}},
+ anime:{name:'Real-ESRGAN x4plus Anime 6B',rank:10,tag:'best for anime/art',file:'RealESRGAN_x4plus_anime_6B.onnx',mb:18,passes:1,hr:64,speed:'Medium',
   desc:'For anime, cartoons and illustrations. Cleaner lines and flat colours than the photo models.',need:'GPU recommended. CPU works but is slow.',gpuNeed:1,
-  ms:{wasm:.4,webgpu:.02},tile:{wasm:[112,16],webgpu:[160,16]}},
+  ms:{wasm:.4,webgpu:.02},tile:{wasm:[112,8],webgpu:[256,8]}},
  /* SPAN family: tiny (1.6 MB) and 10-50x cheaper per pixel than Real-ESRGAN. Put the .onnx files in ./models/. ms values are guesses until the first run. */
  clearreality:{name:'4x ClearReality V1 (SPAN)',rank:3,tag:'#3 smooth photos (4x)',file:'4x-ClearRealityV1.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
   desc:'Tiny SPAN model, far faster than Real-ESRGAN. Clean results on photos and web images. At 2x output it switches to the native 2x model.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,16],webgpu:[192,16]}},
+  ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,8],webgpu:[256,8]}},
  nomos8k:{name:'4x Nomos8k SPAN',rank:6,tag:'#6 sharp + smooth',file:'4xNomos8k_span_otf_medium_fp32_opset17.onnx',mb:1.6,passes:1,scale:4,twin:'nomos2x',speed:'Very fast',
   desc:'Tiny SPAN model trained on 8k photos. Fast and sharp. At 2x output it switches to the native 2x model.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,16],webgpu:[192,16]}},
+  ms:{wasm:.03,webgpu:.003},tile:{wasm:[128,8],webgpu:[256,8]}},
  nomos2x:{name:'2x NomosUni SPAN (native 2x)',rank:1,tag:'#1 smooth photos (2x)',file:'2xNomosUni_span_multijpg_ldl.onnx',mb:1.7,passes:1,scale:2,speed:'Very fast',
   desc:'Native 2x SPAN model for photos with JPEG damage. No 4x work is computed and thrown away when you only need 2x.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.015,webgpu:.0015},tile:{wasm:[128,16],webgpu:[192,16]}},
+  ms:{wasm:.015,webgpu:.0015},tile:{wasm:[128,8],webgpu:[256,8]}},
  webphoto:{name:'4x NomosWebPhoto RealPLKSR',rank:2,tag:'#2 best 4x photo quality',file:'4xNomosWebPhoto_RealPLKSR.onnx',mb:28,passes:1,scale:4,speed:'Medium',
   desc:'Photo model trained on realistic noise, lens blur and JPEG/WebP damage. Much lighter than Real-ESRGAN x4plus with a cleaner, more natural look.',need:'GPU recommended. CPU is slow.',gpuNeed:1,
-  ms:{wasm:.25,webgpu:.012},tile:{wasm:[96,16],webgpu:[128,16]}},
+  ms:{wasm:.25,webgpu:.012},tile:{wasm:[96,8],webgpu:[256,8]}},
  lsdirc:{name:'4x LSDIR Compact C',rank:4,tag:'#4 clean photos, JPEG/noise',file:'4xLSDIRCompactC.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
   desc:'Tiny compact photo model trained on a large photo set. Handles JPEG damage and noise.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,16],webgpu:[192,16]}},
+  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}},
  lsdir:{name:'4x LSDIR Compact',rank:7,tag:'#7 clean sources only',file:'4xLSDIRCompact.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
   desc:'Tiny compact photo model for clean images (no compression damage or noise). Use the C version for web photos.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,16],webgpu:[192,16]}}};
+  ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}}};
 /* FP16 twins: each *_fp16.onnx in ./models is half the size and faster on GPUs with shader-f16. They are hidden from the picker and picked automatically by pickModel. */
 for(const k of['nomos2x','webphoto','clearreality','lsdirc','nomos8k','lsdir','general','anime']){const b=MODELS[k];
  MODELS[k+'16']={...b,name:b.name+' (FP16)',rank:b.rank+.5,tag:'half size, faster with f16 GPUs',desc:'FP16 build: half the file size and often faster on GPUs with shader-f16. If your GPU cannot run it, the app switches to the full-precision model by itself. '+b.desc,file:b.file.replace(/\.onnx$/,'_fp16.onnx'),fb:undefined,twin:b.twin?b.twin+'16':undefined,half:undefined,mb:+(b.mb/2).toFixed(1),isHalf:1,ms:{wasm:b.ms.wasm,webgpu:b.ms.webgpu*.6}}}
@@ -2146,14 +2146,20 @@ MODELS.plus16.file+='?v=2'; /* this file was regenerated under the same name; th
 const BADK='cvert.esrgan.badhalf',BADHALF=new Set((()=>{try{return JSON.parse(localStorage.getItem(BADK)||'[]')}catch(e){return[]}})());
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tick=()=>new Promise(r=>setTimeout(r,0)),sleep=ms=>new Promise(r=>setTimeout(r,ms)),
  frame=()=>new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(f);setTimeout(f,120)}); /* waits for a real paint, never stalls in a background tab */
-const BK='cvert.esrgan.bench';
+const BK='cvert.esrgan.bench2'; /* new key: timings from the old 128 px / per-tile-readback engine no longer apply */
 /* glow colour + dropdown dot per model speed: green fast, yellow medium, orange/red heavy */
 const GLOW={'Very fast':'#2fb344','Fast':'#7bd23c','Medium':'#f5a524','Heavy':'#ff7a1a','Heaviest':'#ef4444'},DOT={'Very fast':'🟢','Fast':'🟢','Medium':'🟡','Heavy':'🟠','Heaviest':'🔴'};
 /* Lag control. duty = share of time the GPU/CPU may work (the rest is left to the compositor so scrolling and touch stay smooth).
    cap = max tile size in px (smaller tiles = shorter GPU bursts); yield = minimum ms handed back to the browser after every tile. */
 const IS_MOBILE=!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches);
 const LAG={smooth:{duty:.5,yield:25,cap:128},balanced:{duty:.75,yield:10,cap:192},fast:{duty:1,yield:0,cap:256}},MOBILE_TILE=160;
+/* Tiling. GPU tiles are 256 px (384 px on desktops with 8 GB+ RAM) so a 736x736 image is 9 dispatches, not ~49.
+   8 px of overlap is enough for the feathered blend to hide seams. cap/MOBILE_TILE above now only apply to the CPU (WASM) path. */
+const TILE_PAD=8,TILE_PAD_HR=24,TARGET_SECS=120,TILE_GPU=256,TILE_GPU_BIG=384,BIG_DEV=!IS_MOBILE&&(navigator.deviceMemory||8)>=8;
 const dispose=t=>{try{t&&t.dispose&&t.dispose()}catch(e){}};
+/* session options: full graph optimisation, no CPU arena / memory-pattern planning (saves RAM on phones), and on the GPU
+   the outputs stay in GPU buffers so no tile is downloaded */
+const sessOpts=gpu=>({graphOptimizationLevel:'all',enableCpuMemArena:false,enableMemPattern:false,...(gpu?{preferredOutputLocation:'gpu-buffer'}:{})});
 /* number of passes a model needs for a total factor R (a native 2x model needs 2 passes for 4x; every 4x model needs 1) */
 const passesFor=(m,R)=>Math.max(1,Math.ceil(Math.log(Math.max(R,1.0001))/Math.log(m.scale||4)-1e-6));
 /* routing: <=2x output uses the native 2x twin when it exists; a GPU with shader-f16 prefers the half-size FP16 build */
@@ -2178,16 +2184,18 @@ async function pickGpuAdapter(){
 /* Clamp a model's configured tile to what this adapter can actually hold. Mobile Mali-class GPUs often
    report maxStorageBufferBindingSize well under desktop norms; a tile sized for a desktop card can overrun
    that, which onnxruntime-web surfaces as a buffer-limit/shader error on the first tile of every run. */
-function liveTile(m,e,k){
- let[S,OV]=m.tile[e];
- if(e=='webgpu'&&gpuInfo&&gpuInfo.ok&&gpuInfo.limits){
-  const lim=gpuInfo.limits.maxStorageBufferBindingSize||gpuInfo.limits.maxBufferSize||0;
-  if(lim&&lim<192*1048576)S=Math.min(S,128);
-  if(lim&&lim<96*1048576)S=Math.min(S,96)}
- if(e=='webgpu'&&m.mb>=30&&(navigator.hardwareConcurrency||4)<=4)S=Math.min(S,96);
- if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE);S=Math.max(64,S);
- OV=Math.min(OV,Math.max(12,Math.round(S*.15)));
- return[S,OV]}
+function liveTile(m,e,k,pref){
+ let S;
+ if(e=='webgpu'){
+  S=pref||(BIG_DEV?TILE_GPU_BIG:TILE_GPU);
+  /* RRDB nets (x4plus, Anime 6B) hold 64-channel maps at the full 4x output size. Keep the biggest one under this
+     GPU's storage-buffer limit (WebGPU guarantees at least 128 MB). The other models upsample with pixel-shuffle at
+     the very end, so 256/384 tiles stay far below the limit. */
+  if(m.hr){const lim=(gpuInfo&&gpuInfo.ok&&gpuInfo.limits&&gpuInfo.limits.maxStorageBufferBindingSize)||134217728,by=m.isHalf||/fp16/i.test(m.file)?2:4;
+   S=Math.min(S,Math.floor(Math.sqrt(lim/(m.hr*by))/(m.scale||4)/8)*8);
+   if(IS_MOBILE)S=Math.min(S,128)}
+ }else{S=m.tile.wasm[0];if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE)}
+ return[Math.max(64,S),m.hr?TILE_PAD_HR:TILE_PAD]}
 (window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, BiRefNet 2K)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'BiRefNet Lite 2K (High)',mb:90,file:'models/birefnet_lite_2k_fp16.onnx',dl:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx'}]});
 (window.AIREG=window.AIREG||[]).push({group:'AI Upscale (Real-ESRGAN, SPAN)',cache:'cvert-esrgan-v1',items:Object.values(MODELS).map(m=>({name:m.name,mb:m.mb,file:'models/'+m.file,dl:m.fb||null}))});
 (window.AIREG=window.AIREG||[]).push({group:'Video background removal (RVM)',cache:'cvert-vbg-v1',items:[...new Map(Object.values(MODELS).map(m=>[m.file,{name:m.name.replace(/ \(FP16, high detail\)/,' (FP16)'),mb:m.mb,file:'models/'+m.file,dl:m.fb||null}])).values()]});
@@ -2224,16 +2232,20 @@ function getSession(id,say){
   const info=await pickGpuAdapter();gpuOK=info.ok;
   if(gpuOK)ort.env.wasm.numThreads=1; /* WebGPU active: spare RAM */
   ort.env.wasm.proxy=!gpuOK; /* CPU path: run inference in a worker so the page never freezes (the WebGPU provider cannot use the proxy) */
-  const mk=(eps,copy)=>ort.InferenceSession.create(copy?modelBuf.slice():modelBuf,{executionProviders:eps,graphOptimizationLevel:'all'});
+  if(gpuOK){ /* hand ORT the high-performance adapter we already probed (ignored if ORT's GPU backend is already running) */
+   try{ort.env.webgpu.powerPreference='high-performance'}catch(e){}
+   try{if(info.adapter&&!ort.env.webgpu.adapter)ort.env.webgpu.adapter=info.adapter}catch(e){}}
+  const mk=(eps,copy)=>ort.InferenceSession.create(copy?modelBuf.slice():modelBuf,{executionProviders:eps,...sessOpts(eps.some(x=>(x.name||x)=='webgpu'))});
   const mkCpu=async()=>{if(!ort.env.wasm.proxy)return mk(['wasm']);
    try{const s=await mk(['wasm'],1);await warmup(s);return s}
    catch(e){console.warn('Worker WASM failed, using main thread:',e);ort.env.wasm.proxy=false;return mk(['wasm'])}};
   epWarn='';
   if(gpuOK){
    try{
-    sess=await mk([{name:'webgpu',preferredLayout:'NHWC'}]);
+    sess=await mk([{name:'webgpu',deviceType:'gpu',powerPreference:'high-performance',preferredLayout:'NHWC'}]);
     await warmup(sess); /* forces shader compile + first buffer alloc now, not 10 tiles into the job */
-    ep='webgpu'
+    ep='webgpu';
+    await gpuStitchInit()
    }catch(e){
     const reason=e&&e.message||String(e);
     console.warn('WebGPU session init failed, falling back to CPU (WASM):',e);
@@ -2253,14 +2265,85 @@ function getSession(id,say){
 async function fp16Ok(){ /* tiny smooth test image: a good model returns finite values near the input brightness, a broken FP16 one returns NaN or black */
  const n=64,f=new Float32Array(3*n*n);let sum=0;for(let c=0;c<3;c++)for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=.2+.6*(x+y)/(2*n)+.1*((x*7+y*13)%5)/5;f[c*n*n+y*n+x]=v;sum+=v}
  const t=new ort.Tensor('float32',f,[1,3,n,n]);let r=null;
- try{r=await sess.run({[sess.inputNames[0]]:t});const d=r[sess.outputNames[0]].data;let s2=0;for(let i=0;i<d.length;i+=7){if(!isFinite(d[i]))return false;s2+=d[i]}return Math.abs(s2/Math.ceil(d.length/7)-sum/f.length)<.15}
+ try{r=await sess.run({[sess.inputNames[0]]:t});const d=await r[sess.outputNames[0]].getData();let s2=0; /* getData(): the output may live on the GPU */for(let i=0;i<d.length;i+=7){if(!isFinite(d[i]))return false;s2+=d[i]}return Math.abs(s2/Math.ceil(d.length/7)-sum/f.length)<.15}
  catch(e){return false}finally{dispose(t);if(r)dispose(r[sess.outputNames[0]])}}
-async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);await s.run({[s.inputNames[0]]:t})}
-async function toWasm(){sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});ep='wasm'}
+async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);try{const r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k])}finally{dispose(t)}}
+async function toWasm(){sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],...sessOpts(false)});ep='wasm'}
 async function releaseEngine(){ /* frees the GPU session + model weights; call when leaving the tool, not mid-job */
  try{if(sessP)await sessP.catch(()=>{})}catch(e){}
  if(sess){try{await sess.release()}catch(e){}sess=null}
+ if(GPUC.fsess){try{await GPUC.fsess.release()}catch(e){}GPUC.fsess=null}GPUC.ok=false;
  sessId='';modelBuf=null;scratchF=null}
+
+/* ---- GPU tile compositor ----
+   Tile outputs stay on the GPU (preferredOutputLocation:'gpu-buffer'). A small compute shader on ORT's own GPUDevice
+   resamples each tile to its place in the output (area filter, same as the canvas downscale) and feather-blends it into
+   one RGBA8 storage buffer. The picture is read back once per pass, instead of 12 MB of floats per tile followed by
+   ImageData, canvas and blend work on the CPU. */
+const NSK='cvert.esrgan.nostitch',GPUC={dev:null,pipe:null,ubuf:null,fsess:null,ok:false};
+let gpuChecked=false; /* the first GPU tile of each job is downloaded once and sanity-checked (NaN / black output) */
+/* 1-node ONNX graph (y = Abs(x), 4 floats) built inline. Running it with a CPU output makes ORT submit its queued GPU
+   commands: in onnxruntime-web 1.20 a run() with gpu-buffer outputs can leave the last kernels in ORT's own command
+   encoder, and our shader must not be submitted ahead of them. The 16-byte readback also paces the loop to the GPU. */
+const ABS_ONNX=(()=>{const v=n=>{const a=[];while(n>127){a.push(n&127|128);n>>>=7}a.push(n);return a},
+ L=(f,b)=>[...v(f<<3|2),...v(b.length),...b],N=(f,n)=>[...v(f<<3),...v(n)],S=s=>[...new TextEncoder().encode(s)],
+ T=L(1,[...N(1,1),...L(2,L(1,N(1,4)))]),VI=n=>[...L(1,S(n)),...L(2,T)];
+ return new Uint8Array([...N(1,7),...L(7,[...L(1,[...L(1,S('x')),...L(2,S('y')),...L(4,S('Abs'))]),...L(2,S('flush')),...L(11,VI('x')),...L(12,VI('y'))]),...L(8,N(2,13))])})();
+const STITCH_WGSL=`
+struct P{ow:u32,oh:u32,dx0:u32,dy0:u32,dw:u32,dh:u32,W:u32,f16:u32,rx0:f32,rx1:f32,ry0:f32,ry1:f32,sx:f32,sy:f32,ramp:u32,pad:u32}
+@group(0) @binding(0) var<uniform> p:P;
+@group(0) @binding(1) var<storage,read> src:array<u32>;
+@group(0) @binding(2) var<storage,read_write> dst:array<u32>;
+fn ld(i:u32)->f32{if(p.f16==1u){let v=unpack2x16float(src[i>>1u]);return select(v.x,v.y,(i&1u)==1u);}return bitcast<f32>(src[i]);}
+fn px(x:u32,y:u32)->vec3f{let n=p.ow*p.oh;let i=y*p.ow+x;return clamp(vec3f(ld(i),ld(n+i),ld(2u*n+i)),vec3f(0.0),vec3f(1.0));}
+@compute @workgroup_size(8,8)
+fn main(@builtin(global_invocation_id) g:vec3u){
+ if(g.x>=p.dw||g.y>=p.dh){return;}
+ let X=f32(p.dx0+g.x);let Y=f32(p.dy0+g.y);var k=1.0;
+ if((p.ramp&1u)!=0u){k=k*clamp((X-p.rx0)/(p.rx1-p.rx0),0.0,1.0);}
+ if((p.ramp&2u)!=0u){k=k*clamp((Y-p.ry0)/(p.ry1-p.ry0),0.0,1.0);}
+ if(k<=0.0){return;}
+ let fx0=f32(g.x)*p.sx;let fx1=fx0+p.sx;let fy0=f32(g.y)*p.sy;let fy1=fy0+p.sy;
+ let xe=min(u32(ceil(fx1)),p.ow);let ye=min(u32(ceil(fy1)),p.oh);
+ var acc=vec3f(0.0);var ws=0.0;
+ for(var j=u32(fy0);j<ye;j++){let wy=min(fy1,f32(j+1u))-max(fy0,f32(j));
+  for(var i=u32(fx0);i<xe;i++){let w=wy*(min(fx1,f32(i+1u))-max(fx0,f32(i)));acc+=w*px(i,j);ws+=w;}}
+ var c=acc/max(ws,1e-6);
+ let di=(p.dy0+g.y)*p.W+p.dx0+g.x;
+ if(k<1.0){let o=unpack4x8unorm(dst[di]).rgb;c=o+(c-o)*k;}
+ dst[di]=pack4x8unorm(vec4f(c,1.0));
+}`;
+async function gpuStitchInit(){
+ GPUC.ok=false;
+ try{if(localStorage.getItem(NSK))return}catch(e){}
+ try{
+  const d=await ort.env.webgpu.device;if(!d)return;
+  if(GPUC.dev!==d){GPUC.dev=d;GPUC.pipe=null;
+   GPUC.pipe=await d.createComputePipelineAsync({layout:'auto',compute:{module:d.createShaderModule({code:STITCH_WGSL}),entryPoint:'main'}});
+   GPUC.ubuf=d.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})}
+  if(!GPUC.fsess)GPUC.fsess=await ort.InferenceSession.create(ABS_ONNX,{executionProviders:['webgpu']});
+  await gpuFence();GPUC.ok=true
+ }catch(e){console.warn('GPU stitching unavailable, stitching tiles on the CPU instead:',e)}}
+async function gpuFence(){const s=GPUC.fsess,t=new ort.Tensor('float32',new Float32Array(4),[4]);try{const r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k])}finally{dispose(t)}}
+async function gpuDst(w,h){ /* one RGBA8 buffer for the whole pass output; null if it will not fit, so the CPU path is used */
+ const d=GPUC.dev,size=w*h*4,L=d.limits;if(size>L.maxStorageBufferBindingSize||size>L.maxBufferSize)return null;
+ d.pushErrorScope('out-of-memory');const b=d.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+ if(await d.popErrorScope()){try{b.destroy()}catch(e){}return null}return b}
+function gpuComposite(dst,W,t,ow,oh,dx0,dy0,dw,dh,rx,ry){
+ const d=GPUC.dev,f16=t.type=='float16'?1:0;let src,tmp=null;
+ if(t.location=='gpu-buffer')src=t.gpuBuffer;
+ else{const a=t.data,b=new Uint8Array(Math.ceil(a.byteLength/4)*4);b.set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength)); /* CPU tile (validated first tile, or CPU fallback mid-run) */
+  tmp=src=d.createBuffer({size:b.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});d.queue.writeBuffer(tmp,0,b)}
+ const u=new ArrayBuffer(64),U=new Uint32Array(u),F=new Float32Array(u);
+ U.set([ow,oh,dx0,dy0,dw,dh,W,f16]);F[8]=rx?rx[0]:0;F[9]=rx?rx[1]:1;F[10]=ry?ry[0]:0;F[11]=ry?ry[1]:1;F[12]=ow/dw;F[13]=oh/dh;U[14]=(rx?1:0)|(ry?2:0);
+ d.queue.writeBuffer(GPUC.ubuf,0,u);
+ const bg=d.createBindGroup({layout:GPUC.pipe.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:GPUC.ubuf}},{binding:1,resource:{buffer:src}},{binding:2,resource:{buffer:dst}}]});
+ const enc=d.createCommandEncoder(),ps=enc.beginComputePass();ps.setPipeline(GPUC.pipe);ps.setBindGroup(0,bg);ps.dispatchWorkgroups(Math.ceil(dw/8),Math.ceil(dh/8));ps.end();
+ d.queue.submit([enc.finish()]);if(tmp)tmp.destroy()} /* destroy() waits for the submitted work */
+async function gpuRead(dst,size){ /* the single readback of a pass */
+ const d=GPUC.dev,st=d.createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST}),enc=d.createCommandEncoder();
+ enc.copyBufferToBuffer(dst,0,st,0,size);d.queue.submit([enc.finish()]);
+ try{await st.mapAsync(GPUMapMode.READ);const out=new Uint8ClampedArray(size);out.set(new Uint8Array(st.getMappedRange()));st.unmap();return out}finally{st.destroy()}}
 let scratchF=null;
 const getScratch=n=>{if(!scratchF||scratchF.length<n)scratchF=new Float32Array(n);return scratchF};
 async function runTile(src,sw,x0,y0,tw,th){
@@ -2273,9 +2356,11 @@ async function runTile(src,sw,x0,y0,tw,th){
   epWarn=e&&e.message||String(e);
   console.warn('WebGPU tile inference failed mid-run, switching to CPU (WASM):',e);
   await toWasm();used='wasm';r=await sess.run({[sess.inputNames[0]]:tensor})}}finally{dispose(tensor)}
- /* some phone GPUs run WebGPU without error but return NaN or all-black pictures: catch that and redo the tile on the CPU */
- if(used=='webgpu'){const d=r[on].data;let s=0,c=0,bad=false;for(let i=0;i<d.length;i+=11){const v=d[i];if(!isFinite(v)){bad=true;break}s+=v;c++}
-  if(bad||Math.abs(s/c-si/ci)>.25){dispose(r[on]);epWarn='the GPU returned a blank picture, so the CPU is used';console.warn(epWarn);if(ep=='webgpu')await toWasm();return runTile(src,sw,x0,y0,tw,th)}}
+ /* some phone GPUs run WebGPU without error but return NaN or all-black pictures: catch that and redo the tile on the CPU.
+    Only the first GPU tile of a job is downloaded for this check; the rest stay on the GPU (the end-of-job check still runs). */
+ if(used=='webgpu'&&!gpuChecked){const d=await r[on].getData();let s=0,c=0,bad=false;for(let i=0;i<d.length;i+=11){const v=d[i];if(!isFinite(v)){bad=true;break}s+=v;c++}
+  if(bad||Math.abs(s/c-si/ci)>.25){dispose(r[on]);epWarn='the GPU returned a blank picture, so the CPU is used';console.warn(epWarn);if(ep=='webgpu')await toWasm();return runTile(src,sw,x0,y0,tw,th)}
+  gpuChecked=true}
  return r[on]}
 function toImage(d,ow,oh){const n=ow*oh,im=new ImageData(ow,oh),p=im.data;
  for(let i=0,j=0;i<n;i++,j+=4){p[j]=d[i]*255;p[j+1]=d[n+i]*255;p[j+2]=d[2*n+i]*255;p[j+3]=255}return im}
@@ -2320,11 +2405,12 @@ function view(box){
  <div class="fields" style="margin-top:12px"><div class="fld wide mwrap"><span>AI model</span><button type="button" class="mdd mbox" id="es_mdd" aria-haspopup="listbox"></button><div class="mlist" id="es_mlist" hidden role="listbox"></div><select id="es_model" hidden>${Object.entries(MODELS).filter(([k,m])=>!m.hide).sort((a,b)=>a[1].rank-b[1].rank).map(([k,m])=>`<option value="${k}">${DOT[m.speed]||'⚪'} ${m.name} · ${m.tag}</option>`).join('')}</select></div>
  <label class="fld wide"><span>Lag control</span><select id="es_lag"><option value="smooth">Smooth: barely any lag (slower)</option><option value="balanced">Balanced</option><option value="fast">Fast: may lag the device</option></select></label></div>
  <div class="escap" id="es_capbox"></div>
- <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b18</span></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span class="enbadge">Tiles + seam blending</span><span class="enbadge">Original kept</span><span class="enbadge" title="Bump this if you need to confirm a re-upload took effect">engine b20</span></div>
  <div class="fields" style="margin-top:12px">${rng('dn','Denoise',25)}
  <label class="fld"><span>Output scale</span><select id="es_sc"><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
  <label class="fld"><span>Max long edge</span><select id="es_cap"><option value="2048">2048 px</option><option value="3072">3072 px</option><option value="4096" selected>4096 px</option></select></label>
- <label class="fld"><span>AI input size</span><select id="es_in"><option value="0" selected>Full resolution</option><option value="-0.75">75% size: about 2x faster</option><option value="-0.5">Half size: about 4x faster, softer</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
+ <label class="fld"><span>AI input size</span><select id="es_in"><option value="auto" selected>Auto: finish in about 2 minutes</option><option value="0">Full resolution</option><option value="-0.75">75% size: about 2x faster</option><option value="-0.5">Half size: about 4x faster, softer</option><option value="1536">Limit to 1536 px</option><option value="1280">Limit to 1280 px</option><option value="1024">Limit to 1024 px</option></select></label>
+ <label class="fld"><span>GPU tile size</span><select id="es_tile"><option value="0" selected>Auto (${BIG_DEV?TILE_GPU_BIG:TILE_GPU} px)</option><option value="256">256 px</option><option value="384">384 px: desktop / high RAM</option></select></label>
  <label class="fld"><span>Export format</span><select id="es_fmt"><option value="png" selected>PNG</option><option value="webp">WebP</option></select></label>
  ${rng('q','WebP quality',92)}</div>
  <div class="row" style="margin-top:12px"><button class="btn big" type="button" id="es_go" disabled>Upscale</button><button class="btn" type="button" id="es_cancel" hidden>Cancel</button></div>
@@ -2340,6 +2426,10 @@ function view(box){
  let file=null,origImg=null,origUrl=null,busy=false,cancel=false,tw=0,th=0,split=50,drag=false,zoomed=false,raf=0,done=false,job=null;
  /* ---- model caption: power, CPU/GPU need, passes, time estimate ---- */
  const lagCfg=()=>LAG[q('lag').value]||LAG.smooth;
+ const inVal=(id,w0,h0,R,e)=>{const v=q('in').value;if(v!='auto')return+v;
+  const m=MODELS[id],LG=lagCfg(),rate=benchGet()[id+'|'+e]||m.ms[e],[S,OV]=liveTile(m,e,LG.cap,+q('tile').value);
+  let f=1;for(;f>.3;f=Math.round((f-.05)*100)/100){const R2=R/f,secs=workArea(passDims(Math.round(w0*f),Math.round(h0*f),R2,passesFor(m,R2)),S,OV)*rate/1000/LG.duty;if(secs<=TARGET_SECS)break}
+  return f>=.999?0:-f};
  /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
  const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
   mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3&&!m.isHalf?'★ ':''}${esc(m.tag)} · ${m.mb} MB · ${m.speed}</small></div>`;
@@ -2356,9 +2446,9 @@ function view(box){
  box.addEventListener('click',e=>{if(!e.target.closest('.mwrap'))mdd.toggle(false)});
  const guessEp=()=>(gpuOK===null?!!navigator.gpu:gpuOK)?'webgpu':'wasm';
  function caption(){
-  const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],LG=lagCfg(),[S,OV]=liveTile(m,e,LG.cap);
+  const id=q('model').value,m=MODELS[id],e=guessEp(),hasGpu=e=='webgpu',measured=benchGet()[id+'|'+e],rate=measured||m.ms[e],LG=lagCfg(),[S,OV]=liveTile(m,e,LG.cap,+q('tile').value);
   const w0=origImg?origImg.naturalWidth:1000,h0=origImg?origImg.naturalHeight:1000,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
-  const inCap=+q('in').value,longEdge0=Math.max(w0,h0),f0=inF(inCap,longEdge0),w1_=Math.round(w0*f0),h1_=Math.round(h0*f0),R2_=R/f0;
+  const inCap=inVal(id,w0,h0,R,e),longEdge0=Math.max(w0,h0),f0=inF(inCap,longEdge0),w1_=Math.round(w0*f0),h1_=Math.round(h0*f0),R2_=R/f0;
   let est;
   if(R<1.05)est='This image is already at the max long edge. Raise it to upscale.';
   else{const secs=workArea(passDims(w1_,h1_,R2_,passesFor(m,R2_)),S,OV)*rate/1000/LG.duty+(+q('dn').value>0?w1_*h1_*8e-6*(e=='wasm'?3:1):0);
@@ -2369,9 +2459,9 @@ function view(box){
   <div><b>Needs:</b> ${esc(m.need)}</div>
   <div${warn?' class="warn"':''}><b>Your device:</b> ${hasGpu?'WebGPU found, will run on GPU':'no WebGPU, will run on CPU (WASM)'+(epWarn?' ('+esc(epWarn)+')':gpuInfo&&!gpuInfo.ok&&gpuInfo.reason?' ('+esc(gpuInfo.reason)+')':'')}${warn?'. This model will be slow here.':''}</div>
   <div><b>Estimated time:</b> ${est}</div>${heavyOnMobile?`<div class="warn"><b>Heads up:</b> this is the heaviest model and can make a phone GPU run hot and the whole device feel laggy while it works. General x4v3 (1 pass, much lighter) or the FP16 version of this model are kinder to a phone - worth trying first if the lag bothers you.</div>`:''}`}
- for(const id of['model','sc','cap','in','lag'])q(id).addEventListener('change',caption);
+ for(const id of['model','sc','cap','in','lag','tile'])q(id).addEventListener('change',caption);
  q('dn').addEventListener('input',caption);
- q('lag').value=IS_MOBILE?'smooth':'fast';mdd.draw();caption();
+ q('lag').value=IS_MOBILE?'balanced':'fast';mdd.draw();caption();
  (async()=>{const info=await pickGpuAdapter();gpuOK=info.ok;caption()})();
  const draw=()=>{raf=0;if(!tw)return;const s=Math.round(split/100*tw);if(done){if(s>0)cx.drawImage(cb,0,0,s,th,0,0,s,th);if(s<tw)cx.drawImage(ca,s,0,tw-s,th,s,0,tw-s,th)}else cx.drawImage(cb,0,0)};
  const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
@@ -2419,17 +2509,17 @@ function view(box){
   try{
    const w0=origImg.naturalWidth||1024,h0=origImg.naturalHeight||1024,want=+q('sc').value,cap=+q('cap').value,R=Math.min(want,cap/Math.max(w0,h0));
    if(R<1.05)throw new Error('This image is already at or above the max long edge ('+cap+' px). Raise the max long edge.');
-   const LG=lagCfg(),fR=inF(+q('in').value,Math.max(w0,h0)),rid=pickModel(mid,R/fR);
+   const LG=lagCfg(),fR=inF(inVal(mid,w0,h0,R,guessEp()),Math.max(w0,h0)),rid=pickModel(mid,R/fR);
    if(rid!=mid){try{await getSession(rid,say);mid=rid;m=MODELS[rid]}catch(e){console.warn('Routed model unavailable, keeping the selected one:',e);say(MODELS[rid].name+' not found in ./models, using '+m.name+' instead.',1)}}
    let hok=true;try{await getSession(mid,say)}catch(e){if(!m.isHalf)throw e;console.warn('FP16 model failed to load:',e);hok=false}
    if(m.isHalf&&hok&&!(ep=='webgpu'&&await fp16Ok()))hok=false;
    if(m.isHalf&&!hok){const bid=mid.replace(/16$/,'');say(m.name+' did not work on this GPU, using the full-precision model.',1);mid=bid;m=MODELS[mid];await getSession(mid,say)}
-   PASSES=passesFor(m,R/fR);
-   const[S,OV]=liveTile(m,ep,LG.cap),EDGE=Math.max(3,Math.round(OV/4));
+   PASSES=passesFor(m,R/fR);gpuChecked=false;
+   const[S,OV]=liveTile(m,ep,LG.cap,+q('tile').value),EDGE=Math.max(3,Math.round(OV/4));
    /* The tile grid below always runs over whatever pixel buffer we hand it - a large original is what actually
       drives the long run times (cost scales with area), independent of GPU/CPU. If the person capped the AI
       input size, shrink the source first and scale R up to compensate, so the final output size is unchanged. */
-   const inCap=+q('in').value,longEdge=Math.max(w0,h0),f=inF(inCap,longEdge);
+   const inCap=inVal(mid,w0,h0,R,ep),longEdge=Math.max(w0,h0),f=inF(inCap,longEdge);
    const w1=Math.max(1,Math.round(w0*f)),h1=Math.max(1,Math.round(h0*f)),R2=R/f;
    const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(origImg,0,0,w0,h0);
    let srcData;
@@ -2440,33 +2530,47 @@ function view(box){
    const dnW=+q('dn').value>0?total*.05:0,all=total+dnW,t0=performance.now();let doneArea=0,tileMs=0,tileArea=0,lastYield=performance.now();
    const prog=(extra,label)=>{const p=(doneArea+extra)/all,el=(performance.now()-t0)/1000,eta=p>.04?Math.max(0,el/p-el):0;setBar(p);
     say(label+(eta?' · '+fmtT(eta)+' left':'')+' · '+(ep=='webgpu'?'GPU (WebGPU)':'CPU (WASM)'+(epWarn?' - WebGPU failed: '+epWarn:'')))};
-   let cur=srcData;const dn=+q('dn').value,heavy=m.mb>=30&&ep=='webgpu';let tileN=0;
+   let cur=srcData;const dn=+q('dn').value;let tileN=0,usedGS=false;
    if(dn>0){cur=await denoise(cur,w1,h1,dn,p=>prog(p*dnW,'Denoising'));doneArea+=dnW}
    for(let k=0;k<PASSES;k++){
-    const[sw,sh]=dims[k],[dw,dh]=dims[k+1],gx=dw/sw,gy=dh/sh,wx=wins(sw,S,OV),wy=wins(sh,S,OV),dst=new Uint8ClampedArray(dw*dh*4);
-    let n=0;const nt=wx.length*wy.length,PIPE=LG.duty>=1;let nextP=null; /* Fast mode: the GPU already works on tile N+1 while the CPU post-processes tile N */
+    const[sw,sh]=dims[k],[dw,dh]=dims[k+1],gx=dw/sw,gy=dh/sh,wx=wins(sw,S,OV),wy=wins(sh,S,OV),SC=m.scale||4;
+    let n=0,dst=null,gdst=null;const nt=wx.length*wy.length,PIPE=LG.duty>=1;let nextP=null; /* CPU stitching, Fast mode: tile N+1 runs while tile N is post-processed */
+    try{
     for(let j=0;j<wy.length;j++)for(let i=0;i<wx.length;i++){
      if(cancel)throw new Error('Cancelled.');
      const[a0,a1]=wx[i],[b0,b1]=wy[j];n++;
      prog(0,`Pass ${k+1}/${PASSES} · tile ${n}/${nt}`);
      const tt=performance.now(),out=await(nextP||runTile(cur,sw,a0,b0,a1-a0,b1-b0));nextP=null;
+     /* after the first tile (which may have moved the job to the CPU) pick where tiles are stitched: on the GPU when possible */
+     if(n==1){if(ep=='webgpu'&&GPUC.ok)gdst=await gpuDst(dw,dh);if(gdst)usedGS=true;else dst=new Uint8ClampedArray(dw*dh*4)}
+     const dx0=Math.round(a0*gx),dx1=Math.round(a1*gx),dy0=Math.round(b0*gy),dy1=Math.round(b1*gy),
+      rx=i?[Math.round((a0+EDGE)*gx),Math.max(Math.round((wx[i-1][1]-EDGE)*gx),Math.round((a0+EDGE)*gx)+1)]:null,
+      ry=j?[Math.round((b0+EDGE)*gy),Math.max(Math.round((wy[j-1][1]-EDGE)*gy),Math.round((b0+EDGE)*gy)+1)]:null;
      let fw=0,busy=0;
      try{
-      if(PIPE&&n<nt){const[c0_,c1_]=wx[n%wx.length],[d0_,d1_]=wy[Math.floor(n/wx.length)];nextP=runTile(cur,sw,c0_,d0_,c1_-c0_,d1_-d0_);nextP.catch(()=>{})}
-      if(LG.duty<1){const t1=performance.now();await frame();fw=performance.now()-t1}
-      const SC=m.scale||4,im=toImage(out.data,(a1-a0)*SC,(b1-b0)*SC),
-       dx0=Math.round(a0*gx),dx1=Math.round(a1*gx),dy0=Math.round(b0*gy),dy1=Math.round(b1*gy),
-       rs=resample(im,dx1-dx0,dy1-dy0),
-       rx=i?[Math.round((a0+EDGE)*gx),Math.max(Math.round((wx[i-1][1]-EDGE)*gx),Math.round((a0+EDGE)*gx)+1)]:null,
-       ry=j?[Math.round((b0+EDGE)*gy),Math.max(Math.round((wy[j-1][1]-EDGE)*gy),Math.round((b0+EDGE)*gy)+1)]:null;
-      blend(dst,dw,rs,dx0,dy0,rx,ry);const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;busy=performance.now()-tt-fw;tileMs+=busy;tileN++;
-     }finally{dispose(out)} /* free the output tensor right after the tile is drawn */
-     if(LG.duty<1||LG.yield>0){ /* hand the thread back: a real paint, then max(fixed yield, adaptive idle proportional to the work just done) */
-      await frame();const w=Math.max(LG.yield,LG.duty<1?Math.min(800,busy*(1-LG.duty)/LG.duty):0);if(w>0)await sleep(w)}
-     else if(heavy&&tileN%4==0)await new Promise(r=>setTimeout(r,280));
-     else if(performance.now()-lastYield>80){await tick();lastYield=performance.now()}}
+      if(gdst){
+       if(out.location=='gpu-buffer')await gpuFence(); /* ORT submits this tile's GPU work before our shader is queued */
+       gpuComposite(gdst,dw,out,(a1-a0)*SC,(b1-b0)*SC,dx0,dy0,dx1-dx0,dy1-dy0,rx,ry);
+       busy=performance.now()-tt}
+      else{
+       if(PIPE&&n<nt){const[c0_,c1_]=wx[n%wx.length],[d0_,d1_]=wy[Math.floor(n/wx.length)];nextP=runTile(cur,sw,c0_,d0_,c1_-c0_,d1_-d0_);nextP.catch(()=>{})}
+       if(LG.duty<1){const t1=performance.now();await frame();fw=performance.now()-t1}
+       const data=out.location=='gpu-buffer'?await out.getData():out.data, /* GPU session but the output did not fit a GPU buffer */
+        rs=resample(toImage(data,(a1-a0)*SC,(b1-b0)*SC),dx1-dx0,dy1-dy0);
+       blend(dst,dw,rs,dx0,dy0,rx,ry);busy=performance.now()-tt-fw}
+      const ar=(a1-a0)*(b1-b0);doneArea+=ar;tileArea+=ar;tileMs+=busy;tileN++;
+     }finally{dispose(out)} /* free the tile's GPU buffer as soon as its stitch is queued */
+     /* yield once per tile on requestAnimationFrame so the bar paints and Chrome does not throttle the tab;
+        Smooth/Balanced then idle for extra frames in proportion to the work just done (no setTimeout sleeps) */
+     await frame();
+     const idle=LG.duty<1||LG.yield>0?Math.max(LG.yield,LG.duty<1?Math.min(800,busy*(1-LG.duty)/LG.duty):0):0;
+     for(const until=performance.now()+idle;performance.now()<until&&!cancel;)await frame()}
+    if(gdst){prog(0,`Pass ${k+1}/${PASSES} · reading the result from the GPU`);dst=await gpuRead(gdst,dw*dh*4)}
+    }finally{if(gdst)gdst.destroy()}
     cur=dst}
-   {let a=0,b=0,c=0;for(let i=0;i<cur.length;i+=52){a+=cur[i];c++}for(let i=0;i<srcData.length;i+=52)b+=srcData[i];if(c&&Math.abs(a/c-b/Math.ceil(srcData.length/52))>70)throw new Error('The result came out blank on this device. Try another model, or Lag control: Smooth.')}
+   {let a=0,b=0,c=0;for(let i=0;i<cur.length;i+=52){a+=cur[i];c++}for(let i=0;i<srcData.length;i+=52)b+=srcData[i];if(c&&Math.abs(a/c-b/Math.ceil(srcData.length/52))>70){
+    if(usedGS){try{localStorage.setItem(NSK,'1')}catch(e){}GPUC.ok=false;throw new Error('The result came out blank with GPU stitching, so it is now switched off on this device. Press Upscale again.')}
+    throw new Error('The result came out blank on this device. Try another model, or Lag control: Smooth.')}}
    if(tileArea>2e4)benchSet(mid+'|'+ep,+(tileMs/tileArea).toFixed(5));
    tw=fin[0];th=fin[1];cb.width=ca.width=cv.width=tw;cb.height=ca.height=cv.height=th;
    const bx=cb.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(origImg,0,0,tw,th);

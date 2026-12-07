@@ -1,0 +1,79 @@
+7767517
+77 92
+Input            image                    0 1 image
+MemoryData       /model/Constant_output_0 0 1 /model/Constant_output_0 0=1 1=1 2=3
+BinaryOp         /model/Sub               2 1 image /model/Constant_output_0 /model/Sub_output_0 0=1
+Convolution      /model/conv_1/eval_conv/Conv 1 1 /model/Sub_output_0 /model/conv_1/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=1296
+Split            splitncnn_0              1 3 /model/conv_1/eval_conv/Conv_output_0 /model/conv_1/eval_conv/Conv_output_0_splitncnn_0 /model/conv_1/eval_conv/Conv_output_0_splitncnn_1 /model/conv_1/eval_conv/Conv_output_0_splitncnn_2
+Convolution      /model/block_1/c1_r/eval_conv/Conv 1 1 /model/conv_1/eval_conv/Conv_output_0_splitncnn_2 /model/block_1/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_1/act1/Mul  1 1 /model/block_1/c1_r/eval_conv/Conv_output_0 /model/block_1/act1/Mul_output_0
+Convolution      /model/block_1/c2_r/eval_conv/Conv 1 1 /model/block_1/act1/Mul_output_0 /model/block_1/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_1/act1_1/Mul 1 1 /model/block_1/c2_r/eval_conv/Conv_output_0 /model/block_1/act1_1/Mul_output_0
+Convolution      /model/block_1/c3_r/eval_conv/Conv 1 1 /model/block_1/act1_1/Mul_output_0 /model/block_1/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_1              1 2 /model/block_1/c3_r/eval_conv/Conv_output_0 /model/block_1/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_1/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_1/Sigmoid   1 1 /model/block_1/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_1/Sigmoid_output_0
+BinaryOp         /model/block_1/Sub       1 1 /model/block_1/Sigmoid_output_0 /model/block_1/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_1/Add       2 1 /model/block_1/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/conv_1/eval_conv/Conv_output_0_splitncnn_1 /model/block_1/Add_output_0 0=0
+BinaryOp         /model/block_1/Mul       2 1 /model/block_1/Add_output_0 /model/block_1/Sub_output_0 /model/block_1/Mul_output_0 0=2
+Split            splitncnn_2              1 3 /model/block_1/Mul_output_0 /model/block_1/Mul_output_0_splitncnn_0 /model/block_1/Mul_output_0_splitncnn_1 /model/block_1/Mul_output_0_splitncnn_2
+Convolution      /model/block_2/c1_r/eval_conv/Conv 1 1 /model/block_1/Mul_output_0_splitncnn_2 /model/block_2/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_2/act1/Mul  1 1 /model/block_2/c1_r/eval_conv/Conv_output_0 /model/block_2/act1/Mul_output_0
+Convolution      /model/block_2/c2_r/eval_conv/Conv 1 1 /model/block_2/act1/Mul_output_0 /model/block_2/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_2/act1_1/Mul 1 1 /model/block_2/c2_r/eval_conv/Conv_output_0 /model/block_2/act1_1/Mul_output_0
+Convolution      /model/block_2/c3_r/eval_conv/Conv 1 1 /model/block_2/act1_1/Mul_output_0 /model/block_2/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_3              1 2 /model/block_2/c3_r/eval_conv/Conv_output_0 /model/block_2/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_2/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_2/Sigmoid   1 1 /model/block_2/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_2/Sigmoid_output_0
+BinaryOp         /model/block_2/Sub       1 1 /model/block_2/Sigmoid_output_0 /model/block_2/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_2/Add       2 1 /model/block_2/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_1/Mul_output_0_splitncnn_1 /model/block_2/Add_output_0 0=0
+BinaryOp         /model/block_2/Mul       2 1 /model/block_2/Add_output_0 /model/block_2/Sub_output_0 /model/block_2/Mul_output_0 0=2
+Split            splitncnn_4              1 2 /model/block_2/Mul_output_0 /model/block_2/Mul_output_0_splitncnn_0 /model/block_2/Mul_output_0_splitncnn_1
+Convolution      /model/block_3/c1_r/eval_conv/Conv 1 1 /model/block_2/Mul_output_0_splitncnn_1 /model/block_3/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_3/act1/Mul  1 1 /model/block_3/c1_r/eval_conv/Conv_output_0 /model/block_3/act1/Mul_output_0
+Convolution      /model/block_3/c2_r/eval_conv/Conv 1 1 /model/block_3/act1/Mul_output_0 /model/block_3/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_3/act1_1/Mul 1 1 /model/block_3/c2_r/eval_conv/Conv_output_0 /model/block_3/act1_1/Mul_output_0
+Convolution      /model/block_3/c3_r/eval_conv/Conv 1 1 /model/block_3/act1_1/Mul_output_0 /model/block_3/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_5              1 2 /model/block_3/c3_r/eval_conv/Conv_output_0 /model/block_3/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_3/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_3/Sigmoid   1 1 /model/block_3/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_3/Sigmoid_output_0
+BinaryOp         /model/block_3/Sub       1 1 /model/block_3/Sigmoid_output_0 /model/block_3/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_3/Add       2 1 /model/block_3/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_2/Mul_output_0_splitncnn_0 /model/block_3/Add_output_0 0=0
+BinaryOp         /model/block_3/Mul       2 1 /model/block_3/Add_output_0 /model/block_3/Sub_output_0 /model/block_3/Mul_output_0 0=2
+Split            splitncnn_6              1 2 /model/block_3/Mul_output_0 /model/block_3/Mul_output_0_splitncnn_0 /model/block_3/Mul_output_0_splitncnn_1
+Convolution      /model/block_4/c1_r/eval_conv/Conv 1 1 /model/block_3/Mul_output_0_splitncnn_1 /model/block_4/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_4/act1/Mul  1 1 /model/block_4/c1_r/eval_conv/Conv_output_0 /model/block_4/act1/Mul_output_0
+Convolution      /model/block_4/c2_r/eval_conv/Conv 1 1 /model/block_4/act1/Mul_output_0 /model/block_4/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_4/act1_1/Mul 1 1 /model/block_4/c2_r/eval_conv/Conv_output_0 /model/block_4/act1_1/Mul_output_0
+Convolution      /model/block_4/c3_r/eval_conv/Conv 1 1 /model/block_4/act1_1/Mul_output_0 /model/block_4/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_7              1 2 /model/block_4/c3_r/eval_conv/Conv_output_0 /model/block_4/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_4/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_4/Sigmoid   1 1 /model/block_4/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_4/Sigmoid_output_0
+BinaryOp         /model/block_4/Sub       1 1 /model/block_4/Sigmoid_output_0 /model/block_4/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_4/Add       2 1 /model/block_4/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_3/Mul_output_0_splitncnn_0 /model/block_4/Add_output_0 0=0
+BinaryOp         /model/block_4/Mul       2 1 /model/block_4/Add_output_0 /model/block_4/Sub_output_0 /model/block_4/Mul_output_0 0=2
+Split            splitncnn_8              1 2 /model/block_4/Mul_output_0 /model/block_4/Mul_output_0_splitncnn_0 /model/block_4/Mul_output_0_splitncnn_1
+Convolution      /model/block_5/c1_r/eval_conv/Conv 1 1 /model/block_4/Mul_output_0_splitncnn_1 /model/block_5/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_5/act1/Mul  1 1 /model/block_5/c1_r/eval_conv/Conv_output_0 /model/block_5/act1/Mul_output_0
+Convolution      /model/block_5/c2_r/eval_conv/Conv 1 1 /model/block_5/act1/Mul_output_0 /model/block_5/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_5/act1_1/Mul 1 1 /model/block_5/c2_r/eval_conv/Conv_output_0 /model/block_5/act1_1/Mul_output_0
+Convolution      /model/block_5/c3_r/eval_conv/Conv 1 1 /model/block_5/act1_1/Mul_output_0 /model/block_5/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_9              1 2 /model/block_5/c3_r/eval_conv/Conv_output_0 /model/block_5/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_5/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_5/Sigmoid   1 1 /model/block_5/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_5/Sigmoid_output_0
+BinaryOp         /model/block_5/Sub       1 1 /model/block_5/Sigmoid_output_0 /model/block_5/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_5/Add       2 1 /model/block_5/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_4/Mul_output_0_splitncnn_0 /model/block_5/Add_output_0 0=0
+BinaryOp         /model/block_5/Mul       2 1 /model/block_5/Add_output_0 /model/block_5/Sub_output_0 /model/block_5/Mul_output_0 0=2
+Split            splitncnn_10             1 2 /model/block_5/Mul_output_0 /model/block_5/Mul_output_0_splitncnn_0 /model/block_5/Mul_output_0_splitncnn_1
+Convolution      /model/block_6/c1_r/eval_conv/Conv 1 1 /model/block_5/Mul_output_0_splitncnn_1 /model/block_6/c1_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_6/act1/Mul  1 1 /model/block_6/c1_r/eval_conv/Conv_output_0 /model/block_6/act1/Mul_output_0
+Split            splitncnn_11             1 2 /model/block_6/act1/Mul_output_0 /model/block_6/act1/Mul_output_0_splitncnn_0 /model/block_6/act1/Mul_output_0_splitncnn_1
+Convolution      /model/block_6/c2_r/eval_conv/Conv 1 1 /model/block_6/act1/Mul_output_0_splitncnn_1 /model/block_6/c2_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Swish            /model/block_6/act1_1/Mul 1 1 /model/block_6/c2_r/eval_conv/Conv_output_0 /model/block_6/act1_1/Mul_output_0
+Convolution      /model/block_6/c3_r/eval_conv/Conv 1 1 /model/block_6/act1_1/Mul_output_0 /model/block_6/c3_r/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Split            splitncnn_12             1 2 /model/block_6/c3_r/eval_conv/Conv_output_0 /model/block_6/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_6/c3_r/eval_conv/Conv_output_0_splitncnn_1
+Sigmoid          /model/block_6/Sigmoid   1 1 /model/block_6/c3_r/eval_conv/Conv_output_0_splitncnn_1 /model/block_6/Sigmoid_output_0
+BinaryOp         /model/block_6/Sub       1 1 /model/block_6/Sigmoid_output_0 /model/block_6/Sub_output_0 0=1 1=1 2=5.000000e-01
+BinaryOp         /model/block_6/Add       2 1 /model/block_6/c3_r/eval_conv/Conv_output_0_splitncnn_0 /model/block_5/Mul_output_0_splitncnn_0 /model/block_6/Add_output_0 0=0
+BinaryOp         /model/block_6/Mul       2 1 /model/block_6/Add_output_0 /model/block_6/Sub_output_0 /model/block_6/Mul_output_0 0=2
+Convolution      /model/conv_2/eval_conv/Conv 1 1 /model/block_6/Mul_output_0 /model/conv_2/eval_conv/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+Concat           /model/Concat            4 1 /model/conv_1/eval_conv/Conv_output_0_splitncnn_0 /model/conv_2/eval_conv/Conv_output_0 /model/block_1/Mul_output_0_splitncnn_0 /model/block_6/act1/Mul_output_0_splitncnn_0 /model/Concat_output_0 0=0
+Convolution      /model/conv_cat/Conv     1 1 /model/Concat_output_0 /model/conv_cat/Conv_output_0 0=48 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=9216
+Convolution      /model/upsampler/upsampler.0/Conv 1 1 /model/conv_cat/Conv_output_0 /model/upsampler/upsampler.0/Conv_output_0 0=48 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=20736
+PixelShuffle     /model/upsampler/upsampler.1/DepthToSpace 1 1 /model/upsampler/upsampler.0/Conv_output_0 /model/upsampler/upsampler.1/DepthToSpace_output_0 0=4 1=0
+Clip             /Clip                    1 1 /model/upsampler/upsampler.1/DepthToSpace_output_0 output 0=0.000000e+00 1=1.000000e+00

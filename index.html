@@ -660,7 +660,7 @@ window.MDB={open:async name=>{
 <div class="acopy"><b>&copy; 2026 mrk</b><p>Conv;ERT is provided &ldquo;as is&rdquo;, without warranty of any kind. Third-party libraries and AI models belong to their authors and keep their own licenses. Product and project names are trademarks of their owners.</p></div>
 </div>
 <div class="ap" data-p="l" hidden><ul class="ll"><li><div><b>ONNX Runtime Web</b><small>Runs the AI models</small></div><em class="lic ok">MIT</em></li><li><div><b>Transformers.js</b><small>AI engine</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>Tesseract.js</b><small>Reads text from photos (OCR)</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>PDF.js</b><small>Reads PDF files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>pdf-lib</b><small>Edits PDF files</small></div><em class="lic ok">MIT</em></li><li><div><b>docx</b><small>Makes Word files</small></div><em class="lic ok">MIT</em></li><li><div><b>mammoth</b><small>Word to HTML and text</small></div><em class="lic ok">BSD-2-Clause</em></li><li><div><b>SheetJS</b><small>Excel files</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>js-yaml, marked</b><small>YAML and Markdown</small></div><em class="lic ok">MIT</em></li><li><div><b>qrcode-generator</b><small>QR codes</small></div><em class="lic ok">MIT</em></li><li><div><b>mp4-muxer, fflate</b><small>MP4 video and ZIP</small></div><em class="lic ok">MIT</em></li><li><div><b>heic2any</b><small>HEIC photos</small></div><em class="lic ok">MIT</em></li><li><div><b>jSquash AVIF</b><small>AVIF images</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>lamejs</b><small>MP3 encoding</small></div><em class="lic warn">LGPL-3.0</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Licenses are listed to the best of our knowledge. Check each project&rsquo;s page for exact terms, especially before commercial use.</small></div>
-<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; Medium</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>BiRefNet Lite 512</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>BiRefNet Lite 2K</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
+<div class="ap" data-p="m" hidden><ul class="ll"><li><div><b>U&sup2;-Netp</b><small>Remove background &middot; Low</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>RMBG-1.4 (BRIA AI)</b><small>Remove background &middot; Medium</small></div><em class="lic bad">Non-commercial</em></li><li><div><b>IS-Net (general use)</b><small>Remove background &middot; High</small></div><em class="lic ok">Apache-2.0</em></li><li><div><b>BiRefNet Lite 512</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>BiRefNet Lite 2K</b><small>Remove background &middot; High</small></div><em class="lic ok">MIT</em></li><li><div><b>Robust Video Matting</b><small>Video background removal</small></div><em class="lic warn">GPL-3.0</em></li><li><div><b>Real-ESRGAN</b><small>AI upscale</small></div><em class="lic ok">BSD-3-Clause</em></li><li><div><b>SPAN, Nomos, LSDIR</b><small>More upscale models</small></div><em class="lic mu">Varies</em></li></ul><p class="lg"><i class="ok"></i>Permissive <i class="warn"></i>Copyleft <i class="bad"></i>Non-commercial</p><small class="ln">Model files are downloaded from their official hosts or your own models/ folder. Check each model&rsquo;s license before commercial use.</small></div>
 <div class="ap" data-p="g" hidden>
 <div class="lgh"><span id="lg_cnt">0 errors, 0 warnings</span><span class="lgs">live · all tools</span></div>
 <div class="lgb" id="lg_bar"><button type="button" class="lgc" data-l="0" aria-pressed="true">All</button><button type="button" class="lgc" data-l="2" aria-pressed="false">Info</button><button type="button" class="lgc" data-l="3" aria-pressed="false">Warn</button><button type="button" class="lgc" data-l="4" aria-pressed="false">Errors</button></div>
@@ -1417,13 +1417,13 @@ async function bgModelBuf(url,mb,name){
  return buf}
 /* runs one BiRefNet ONNX file through onnxruntime-web; S = square input size */
 let bgIdleT=0;const bgIdle=()=>{clearTimeout(bgIdleT);bgIdleT=setTimeout(async()=>{for(const k of Object.keys(bgSess)){try{await bgSess[k].release()}catch(e){}delete bgSess[k]}},60000)}; /* frees the model's memory after 1 minute idle */
-async function bgOrtBiRef(files,url,mb,S,eps,name){clearTimeout(bgIdleT);
+async function bgOrtBiRef(files,url,mb,S,eps,name,arm,clean,isnet){clearTimeout(bgIdleT);
  status(0,'Loading the AI engine...');await load(BGORT+'ort.webgpu.min.js');
  if(!window.ort)throw new Error('Could not start the AI engine.');
- if(!bgSess[url]){const buf=await bgModelBuf(url,mb,name);status(.9,'Preparing '+name+'...');ort.env.logLevel='error';ort.env.wasm.wasmPaths=BGORT;
+ if(!bgSess[url]){const buf=await bgModelBuf(url,mb,name);if(isnet)bgNoCeil(buf);status(.9,'Preparing '+name+'...');if(arm)arm();ort.env.logLevel='error';ort.env.wasm.wasmPaths=BGORT;
   bgSess[url]=await ort.InferenceSession.create(buf,{executionProviders:eps,graphOptimizationLevel:'all',enableMemPattern:false,enableCpuMemArena:false})}
- const ss=bgSess[url],n=S*S,mean=[.485,.456,.406],sd=[.229,.224,.225];
- for(const f of files){
+ const ss=bgSess[url],n=S*S,mean=isnet?[.5,.5,.5]:[.485,.456,.406],sd=isnet?[1,1,1]:[.229,.224,.225];
+ for(const f of files){if(arm)arm();
   status(.5,'Removing the background from '+f.name+'...');
   const im=await loadImg(f),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;
   const c0=document.createElement('canvas');c0.width=c0.height=S;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(im,0,0,S,S);
@@ -1435,22 +1435,86 @@ async function bgOrtBiRef(files,url,mb,S,eps,name){clearTimeout(bgIdleT);
    const h=typeof Float16Array!='undefined'?Float16Array.from(t):Uint16Array.from(t,bgF2H);res=await ss.run(feeds(new ort.Tensor('float16',h,[1,3,S,S])))}
   const raw=res[ss.outputNames[0]].data,L=raw.length,side=Math.round(Math.sqrt(L)),isU16=raw instanceof Uint16Array,o=new Float32Array(L);let lo=1e9,hi=-1e9;
   for(let i=0;i<L;i++){const v=isU16?bgH2F(raw[i]):raw[i];o[i]=v;if(v<lo)lo=v;if(v>hi)hi=v}
+  if(isnet){if(!(hi-lo>.2))throw new Error('IS-Net returned a blank mask');for(let i=0;i<L;i++)o[i]=(o[i]-lo)/(hi-lo);lo=0;hi=1}
   const sig=lo<0||hi>1,mc=document.createElement('canvas');mc.width=mc.height=side;const mctx=mc.getContext('2d'),md=mctx.createImageData(side,side);
   for(let i=0;i<L;i++){const v=sig?1/(1+Math.exp(-o[i])):o[i];md.data[i*4]=md.data[i*4+1]=md.data[i*4+2]=255;md.data[i*4+3]=Math.round(Math.min(1,Math.max(0,v))*255)}
   mctx.putImageData(md,0,0);
-  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);x.globalCompositeOperation='destination-in';x.imageSmoothingQuality='high';x.drawImage(mc,0,0,W,H);
+  let c;if(clean){status(.8,'Cleaning the edges...');c=bgCleanCut(im,mc,W,H)}else{c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);x.globalCompositeOperation='destination-in';x.imageSmoothingQuality='high';x.drawImage(mc,0,0,W,H)}
   await out(await blobOf(c,'image/png'),base(f.name)+'-no-bg.png')}bgIdle()}
 /* web-ready BiRefNet Lite (deformable conv rewritten) that runs on WebGPU and on plain CPU/WASM phones */
 async function bgWebBiRef(files){const g=!!navigator.gpu,big=g&&!bgMobile();return bgOrtBiRef(files,big?BGW.u768:BGW.u512,100,big?768:512,g?['webgpu','wasm']:['wasm'],'BiRefNet Lite (web build)')} /* phones with WebGPU use the lighter 512 file on the GPU */
+/* phones with WebGPU: try 1024px, then 768px, then the 512px web build. A step that failed or killed the tab is skipped for a day. */
+const BGD={url:'https://huggingface.co/wonfy/BiRefNet_lite-ONNX-webgpu/resolve/main/onnx/model_fp16.onnx',mb:123};
+async function bgDetailPhone(files){
+ for(const f of files){let ok=false;
+  for(const[url,mb,S]of[[BGD.url,BGD.mb,1024],[BGW.u768,100,768]]){
+   const key='cvert.bg.fail'+S;let t=0;try{t=+localStorage.getItem(key)||0}catch(e){}
+   if(Date.now()-t<864e5)continue;
+   for(const k of Object.keys(bgSess))if(k!=url){try{await bgSess[k].release()}catch(e){}delete bgSess[k]}
+   let armed=false;const arm=()=>{armed=true;try{localStorage.setItem(key,Date.now())}catch(e){}};
+   try{await bgOrtBiRef([f],url,mb,S,['webgpu'],'BiRefNet Lite '+S,arm);try{localStorage.removeItem(key)}catch(e){}console.info('Background removed at '+S+'px');ok=true;break}
+   catch(e){console.warn('BiRefNet '+S+' could not run here:',e);try{await bgSess[url].release()}catch(x){}delete bgSess[url];if(!armed)console.warn('The model did not load, will retry next time')}}
+  if(!ok)await bgWebBiRef([f])}}
 async function bgRemoveBiRefNet2K(files){
+ if(bgMobile()&&navigator.gpu)return bgDetailPhone(files);
  if(bgStockOk()&&!bgBad()){try{return await bgOrtBiRef(files,BG2.url,BG2.mb,bgMobile()?512:1024,['webgpu','wasm'],'BiRefNet Lite 2K')}
   catch(e){console.warn('BiRefNet 2K could not run here, using the web build:',e);delete bgSess[BG2.url];try{localStorage.setItem('cvert.bg2k.bad','1')}catch(x){}}}
  return bgWebBiRef(files)}
-async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='high2'?bgRemoveBiRefNet2K(files):q=='high'?bgRemoveBiRefNet(files):q=='medium'?bgRemoveRMBG(files):bgRemoveOnnx(files,q)}
-Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['high','High (BiRefNet 512)'],['high2','High (BiRefNet 2K)']],desc:{low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'BiRefNet Lite 2K: finest detail, 1024 px input (512 px on phones), downloads once'}}});
+/* Clean edges: fits the coarse mask to the photo's own colours (fast guided filter), then removes background colour from soft edge pixels. Plain JS, no extra model. */
+function bgBox(s,w,h,r){const t=new Float32Array(w*h),o=new Float32Array(w*h);
+ for(let y=0;y<h;y++){const b=y*w;let v=0,n=0;for(let x=0;x<=r&&x<w;x++){v+=s[b+x];n++}
+  for(let x=0;x<w;x++){t[b+x]=v/n;if(x+r+1<w){v+=s[b+x+r+1];n++}if(x-r>=0){v-=s[b+x-r];n--}}}
+ for(let x=0;x<w;x++){let v=0,n=0;for(let y=0;y<=r&&y<h;y++){v+=t[y*w+x];n++}
+  for(let y=0;y<h;y++){o[y*w+x]=v/n;if(y+r+1<h){v+=t[(y+r+1)*w+x];n++}if(y-r>=0){v-=t[(y-r)*w+x];n--}}}
+ return o}
+function bgCleanCut(im,mc,W,H){
+ const k=Math.min(1,1024/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k)),n=w*h,r=Math.max(2,Math.round(Math.max(w,h)/128));
+ const pix=src=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);return x.getImageData(0,0,w,h).data};
+ const di=pix(im),dm=pix(mc),I=[0,1,2].map(c=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=di[i*4+c]/255;return a}),P=new Float32Array(n);
+ for(let i=0;i<n;i++)P[i]=dm[i*4+3]/255;
+ const box=a=>bgBox(a,w,h,r),mul=(a,b)=>{const o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=a[i]*b[i];return o};
+ const m=I.map(box),mp=box(P),cov=(i,j)=>{const o=box(mul(I[i],I[j]));for(let p=0;p<n;p++)o[p]-=m[i][p]*m[j][p];return o};
+ const rr=cov(0,0),rg=cov(0,1),rb=cov(0,2),gg=cov(1,1),gb=cov(1,2),bb=cov(2,2);
+ const cp=I.map((c,i)=>{const o=box(mul(c,P));for(let p=0;p<n;p++)o[p]-=m[i][p]*mp[p];return o});
+ const A=[new Float32Array(n),new Float32Array(n),new Float32Array(n)],B=new Float32Array(n),E=1e-4;
+ for(let p=0;p<n;p++){const a=rr[p]+E,b=rg[p],c=rb[p],d=gg[p]+E,e=gb[p],f=bb[p]+E,
+   x=d*f-e*e,y=c*e-b*f,z=b*e-c*d,u=a*f-c*c,v=b*c-a*e,q=a*d-b*b,det=a*x+b*y+c*z||1e-12,s=cp[0][p],t=cp[1][p],g=cp[2][p],
+   a0=(x*s+y*t+z*g)/det,a1=(y*s+u*t+v*g)/det,a2=(z*s+v*t+q*g)/det;
+  A[0][p]=a0;A[1][p]=a1;A[2][p]=a2;B[p]=mp[p]-a0*m[0][p]-a1*m[1][p]-a2*m[2][p]}
+ /* foreground colour estimate, taken from solidly-kept pixels nearby */
+ const wt=new Float32Array(n);for(let p=0;p<n;p++)wt[p]=P[p]>.9?1:0;
+ const big=a=>bgBox(a,w,h,r*2),fw=big(wt),F=I.map(c=>big(mul(c,wt)));
+ const maps=[box(A[0]),box(A[1]),box(A[2]),box(B),mp,fw,F[0],F[1],F[2]],v=new Float32Array(9);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+ const img=x.getImageData(0,0,W,H),d=img.data;
+ for(let Y=0,i=0;Y<H;Y++){const fy=Math.min(h-1,Math.max(0,(Y+.5)*h/H-.5)),y0=fy|0,y1=Math.min(h-1,y0+1),ty=fy-y0;
+  for(let X=0;X<W;X++,i+=4){const fx=Math.min(w-1,Math.max(0,(X+.5)*w/W-.5)),x0=fx|0,x1=Math.min(w-1,x0+1),tx=fx-x0,
+    p0=y0*w+x0,p1=y0*w+x1,p2=y1*w+x0,p3=y1*w+x1,w0=(1-tx)*(1-ty),w1=tx*(1-ty),w2=(1-tx)*ty,w3=tx*ty;
+   for(let j=0;j<9;j++){const s=maps[j];v[j]=s[p0]*w0+s[p1]*w1+s[p2]*w2+s[p3]*w3}
+   let al=v[4]<.004?0:v[4]>.996?1:(v[0]*d[i]+v[1]*d[i+1]+v[2]*d[i+2])/255+v[3];
+   al=Math.min(1,Math.max(0,(al-.06)/.88));
+   if(al>.02&&al<.95&&v[5]>.01){const s=(1-al)*.8;for(let j=0;j<3;j++)d[i+j]+=(v[6+j]/v[5]*255-d[i+j])*s}
+   d[i+3]=Math.round(d[i+3]*al)}}
+ x.putImageData(img,0,0);return c}
+async function bgRemoveClean(files){return bgOrtBiRef(files,BGW.u512,100,512,navigator.gpu?['webgpu','wasm']:['wasm'],'BiRefNet Lite 512',null,true)}
+/* ---- High: IS-Net general use (fp16, 1024px) plus edge cleanup; light enough to try on phones ---- */
+const BGIS={url:'https://huggingface.co/tiper-penta/isnet-general-use-fp16/resolve/main/isnet-general-use-fp16.onnx',mb:91};
+/* WebGPU cannot run MaxPool with ceil_mode=1. At 1024px every pooled size is even, so ceil and floor give the same result: switch it off in the file. */
+function bgNoCeil(b){const k=[99,101,105,108,95,109,111,100,101,24,1];let c=0;for(let i=0;i<=b.length-k.length;i++){if(b[i]!==99)continue;let j=1;while(j<k.length&&b[i+j]===k[j])j++;if(j===k.length){b[i+10]=0;c++}}return c}
+async function bgRemoveISNet(files){const key='cvert.bg.failIS';
+ for(const f of files){let t=0;try{t=+localStorage.getItem(key)||0}catch(e){}
+  if(Date.now()-t>=864e5){
+   for(const k of Object.keys(bgSess))if(k!=BGIS.url){try{await bgSess[k].release()}catch(e){}delete bgSess[k]}
+   const arm=()=>{try{localStorage.setItem(key,Date.now())}catch(e){}};
+   try{await bgOrtBiRef([f],BGIS.url,BGIS.mb,1024,navigator.gpu?['webgpu']:['wasm'],'IS-Net',arm,true,true);try{localStorage.removeItem(key)}catch(e){}console.info('Background removed with IS-Net 1024');continue}
+   catch(e){console.warn('IS-Net could not run here:',e);try{await bgSess[BGIS.url].release()}catch(x){}delete bgSess[BGIS.url]}}
+  else console.warn('IS-Net failed here within the last day, using the 512px model');
+  await bgRemoveClean([f]);status(1,'IS-Net could not run on this device, so the 512 px model was used.')}}
+async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='isnet'?bgRemoveISNet(files):q=='clean'?bgRemoveClean(files):q=='high2'?bgRemoveBiRefNet2K(files):q=='high'?bgRemoveBiRefNet(files):q=='medium'?bgRemoveRMBG(files):bgRemoveOnnx(files,q)}
+Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['clean','Clean edges (phone friendly)'],['isnet','High (IS-Net, clean edges)'],['high','High (BiRefNet 512)'],['high2','High (most detail)']],desc:{isnet:'IS-Net: 1024 px with edge cleanup, downloads once (about 91 MB)',clean:'BiRefNet Lite 512 plus edge cleanup at your photo\u2019s full size. Light enough for phones',low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'Finest detail, 1024 px input. Downloads once (90 to 125 MB). Phones that cannot run it drop to 768 or 512 px'}}});
 add({id:'heic-to-jpg',c:'image',n:'HEIC to JPG',d:'iPhone photos (HEIC) to JPG, PNG or WebP. Many files at once, no limits.',b:'HEIC',k:'file',run:heic,acc:'.heic,.heif,image/heic,image/heif,image/*',fmt:'jpg',fmts:[['jpg','JPG'],['png','PNG'],['webp','WebP']],f:['fmt','iq','w']});
 add({id:'compress-image',c:'image',n:'Compress image',d:'Shrink JPG, PNG or WebP photos, or hit a target size like 200 KB.',b:'TINY',k:'file',run:squeeze,acc:'image/*',fmt:'webp',fmts:[['webp','WebP (smallest)'],['jpg','JPG']],f:['kb','fmt','iq','w'],df:{iq:75},main:['kb','fmt']});
-add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has two BiRefNet Lite models (512 and 2K) that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
+add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has two BiRefNet Lite options that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
 add({id:'image-to-text',c:'image',n:'Image to text (OCR)',d:'Read the text from a photo or screenshot. 14 languages.',b:'OCR',k:'file',run:ocr,acc:'image/*',f:['olang'],note:'The first run downloads the language data. Straight, sharp photos give the best result.'});
 add({id:'qr-code-generator',c:'image',n:'QR code generator',d:'Links, text or Wi-Fi to a QR code. PNG and SVG, custom colours, no expiry.',b:'QR',k:'qr'});
 /* ---- QR code reader: from a photo or live camera. Uses the browser BarcodeDetector, falls back to jsQR ---- */
@@ -2241,7 +2305,7 @@ const MODELS={
   ms:{wasm:.06,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}}};
 /* FP16 twins: each *_fp16.onnx in ./models is half the size and faster on GPUs with shader-f16. They are hidden from the picker and picked automatically by pickModel. */
 for(const k of['nomos2x','webphoto','clearreality','lsdirc','nomos8k','lsdir','general','anime']){const b=MODELS[k];
- MODELS[k+'16']={...b,name:b.name+' (FP16)',rank:b.rank+.5,tag:'half size, faster with f16 GPUs',desc:'FP16 build: half the file size and often faster on GPUs with shader-f16. If your GPU cannot run it, the app switches to the full-precision model by itself. '+b.desc,file:b.file.replace(/\.onnx$/,'_fp16.onnx'),fb:undefined,twin:b.twin?b.twin+'16':undefined,half:undefined,mb:+(b.mb/2).toFixed(1),isHalf:1,ms:{wasm:b.ms.wasm,webgpu:b.ms.webgpu*.6}}}
+ MODELS[k+'16']={...b,name:b.name+' (FP16)',rank:b.rank+.5,tag:'half size, faster with f16 GPUs',desc:'FP16 build: half the file size and often faster on GPUs with shader-f16. If your GPU cannot run it, the app switches to the full-precision model by itself. '+b.desc,file:b.file.replace(/\.onnx$/,'_fp16.onnx'),fb:undefined,twin:b.twin?b.twin+'16':undefined,half:undefined,mb:+(b.mb/2).toFixed(1),isHalf:1,ms:{wasm:b.ms.wasm,webgpu:b.ms.webgpu*.6}};b.half=k+'16'}
 MODELS.plus16.file+='?v=2'; /* this file was regenerated under the same name; the query keeps old cached copies from being reused */
 const BADK='cvert.esrgan.badhalf',BADHALF=new Set((()=>{try{return JSON.parse(localStorage.getItem(BADK)||'[]')}catch(e){return[]}})());
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tick=()=>new Promise(r=>setTimeout(r,0)),sleep=ms=>new Promise(r=>setTimeout(r,ms)),
@@ -2298,9 +2362,8 @@ function liveTile(m,e,k,pref){
    if(IS_MOBILE)S=Math.min(S,128)}
  }else{S=m.tile.wasm[0];if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE)}
  return[Math.max(64,S),m.hr?TILE_PAD_HR:TILE_PAD]}
-(window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, BiRefNet 2K)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'BiRefNet Lite 2K (High)',mb:90,file:'models/birefnet_lite_2k_fp16.onnx',dl:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx'}]});
+(window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, BiRefNet 2K)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'IS-Net (High, clean edges)',mb:91,file:'models/isnet-general-use-fp16.onnx',dl:'https://huggingface.co/tiper-penta/isnet-general-use-fp16/resolve/main/isnet-general-use-fp16.onnx'},{name:'BiRefNet Lite 1024 (High detail, phones)',mb:123,file:'models/birefnet_lite_1024_fp16.onnx',dl:'https://huggingface.co/wonfy/BiRefNet_lite-ONNX-webgpu/resolve/main/onnx/model_fp16.onnx'},{name:'BiRefNet Lite 2K (High detail, desktop)',mb:90,file:'models/birefnet_lite_2k_fp16.onnx',dl:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx'}]});
 (window.AIREG=window.AIREG||[]).push({group:'AI Upscale (Real-ESRGAN, SPAN)',cache:'cvert-esrgan-v1',items:Object.values(MODELS).map(m=>({name:m.name,mb:m.mb,file:'models/'+m.file,dl:m.fb||null}))});
-(window.AIREG=window.AIREG||[]).push({group:'Video background removal (RVM)',cache:'cvert-vbg-v1',items:[...new Map(Object.values(MODELS).map(m=>[m.file,{name:m.name.replace(/ \(FP16, high detail\)/,' (FP16)'),mb:m.mb,file:'models/'+m.file,dl:m.fb||null}])).values()]});
 async function fetchModel(m,say){
  const urls=['models/'+m.file].concat(m.fb?[m.fb]:[]);let cache=null;
  try{cache=await MDB.open('cvert-esrgan-v1')}catch(e){}
@@ -2530,7 +2593,8 @@ function view(box){
  const lagCfg=()=>LAG[q('lag').value]||LAG.smooth;
  const inVal=(id,w0,h0,R,e)=>{const v=q('in').value;if(v!='auto')return+v;
   const m=MODELS[id],LG=lagCfg(),rate=benchGet()[id+'|'+e]||m.ms[e],[S,OV]=liveTile(m,e,LG.cap,+q('tile').value);
-  let f=1;for(;f>.3;f=Math.round((f-.05)*100)/100){const R2=R/f,secs=workArea(passDims(Math.round(w0*f),Math.round(h0*f),R2,passesFor(m,R2)),S,OV)*rate/1000/LG.duty;if(secs<=TARGET_SECS)break}
+  const lo=Math.min(1,Math.max(.3,Math.ceil(R/Math.pow(m.scale||4,passesFor(m,R))*100)/100));
+  let f=1;for(;;){const R2=R/f,secs=workArea(passDims(Math.round(w0*f),Math.round(h0*f),R2,passesFor(m,R2)),S,OV)*rate/1000/LG.duty;if(secs<=TARGET_SECS||f<=lo)break;f=Math.max(lo,Math.round((f-.05)*100)/100)}
   return f>=.999?0:-f};
  /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
  const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
@@ -2753,6 +2817,7 @@ function composite(fgr,pha,w,h,bgMode,bgColor,origCanvas,outX){
   rb=bgMode=='blur'?bg[p]:br,gb=bgMode=='blur'?bg[p+1]:bgc,bb2=bgMode=='blur'?bg[p+2]:bb;
   id[p]=r*a+rb*(1-a);id[p+1]=g*a+gb*(1-a);id[p+2]=b2*a+bb2*(1-a);id[p+3]=bgMode=='transparent'?Math.round(a*255):255}
  outX.putImageData(img,0,0)}
+(window.AIREG=window.AIREG||[]).push({group:'Video background removal (RVM)',cache:'cvert-vbg-v1',items:[...new Map(Object.values(MODELS).map(m=>[m.file,{name:m.name.replace(/ \(FP16, high detail\)/,' (FP16)'),mb:m.mb,file:'models/'+m.file,dl:m.fb||null}])).values()]});
 return{MODELS,getSession,frameToTensor,composite,ep:()=>sessEp}})();
 async function bgRemoveVideo(files,o){
  let modelId=o.vbgq||'low',m=VBG.MODELS[modelId];const bgMode=o.bg||'color';

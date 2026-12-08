@@ -1892,10 +1892,7 @@ const MODELS={
   desc:'Ultra-small MIT-licensed model for anime, illustrations and clean stills. Under 1 MB, no attention layers, runs fast on phone GPUs.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
   ms:{wasm:.02,webgpu:.002},tile:{wasm:[128,8],webgpu:[256,8]}},
  /* OpenModelDB community models. Only .pth files are published: convert to ONNX (chaiNNer or spandrel, opset 17, input name any) and put them in ./models/. */
- anifilm:{name:'4x Anifilm Compact',rank:13,tag:'DVD anime, fixes colour',file:'4x-anifilm-compact.onnx',art:1,mb:2.4,passes:1,scale:4,speed:'Very fast',
-  desc:'Compact model by Kim2091, trained on Dragon Ball movie frames straight from DVD. Cleans old anime, corrects some colour-space issues, slightly soft. Licence CC-BY-NC-SA-4.0 (non-commercial).',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.05,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}},
- rybu:{name:'4x Rybu',rank:14,tag:'community anime model',file:'4x_rybu.onnx',art:1,mb:5,passes:1,scale:4,speed:'Fast',
+ rybu:{name:'4x Rybu',rank:13,tag:'community anime model',file:'4x_rybu.onnx',art:1,mb:5,passes:1,scale:4,speed:'Fast',
   desc:'Small community 4x model from OpenModelDB. Timing is a guess until your first run.',need:'Phone GPU recommended.',gpuNeed:0,
   ms:{wasm:.12,webgpu:.008},tile:{wasm:[96,8],webgpu:[256,8]}}};
 /* FP16 twins: each *_fp16.onnx in ./models is half the size and faster on GPUs with shader-f16. They are hidden from the picker and picked automatically by pickModel. */
@@ -2387,7 +2384,7 @@ function view(box){
  const JOB_START=(f,mn)=>JOBS.start('AI Upscale: '+mn,f,()=>{cancel=true});
 }
 return{view}})();
-add({id:'ai-upscale-real-esrgan',c:'image',n:'AI Upscale (Real-ESRGAN)',d:'Pick a model: General x4v3, x4plus, SPAN photo models, or anime models (Anime 6B, AnimeVideo v3, PULSE). Per-model passes, tiled with seam blending, before/after, PNG or WebP.',b:'AI',k:'esr'});
+add({id:'ai-upscale-real-esrgan',c:'image',n:'AI Upscale (Real-ESRGAN)',d:'Pick a model: General x4v3, x4plus, SPAN photo models, or anime models (Anime 6B, AnimeVideo v3, PULSE, Rybu). Per-model passes, tiled with seam blending, before/after, PNG or WebP.',b:'AI',k:'esr'});
 
 /* ================= Video background removal (RobustVideoMatting, ONNX) =================
    Two tiers, same video-native recurrent model family (temporal memory -> no per-frame flicker):

@@ -44,11 +44,12 @@ No uploads. No accounts. No server. One single `index.html`.
 - Image to Base64 and Base64 to Image
 - HEIC to JPG, PNG or WebP
 - Compress image (by quality or a target size in KB)
+- Photo to cinematic
 - Remove background (AI, 4 quality levels)
 - Image to text (OCR, 14 languages)
 - QR code generator (PNG and SVG)
 - QR code reader (from a photo or your camera)
-- AI Upscale (Real-ESRGAN, SPAN, Nomos, LSDIR)
+- AI Upscale (Real-ESRGAN, AnimeVideo v3, PULSE, Rybu, SPAN, Nomos, LSDIR)
 
 **Video and audio**
 - Video to MP4, WebM and GIF
@@ -95,28 +96,46 @@ Every AI tool runs on your device with [ONNX Runtime Web](https://github.com/mic
 
 ### 2. AI Upscale
 
-Model files are read from your `models/` folder first. Only two have a public download fallback, from [jonathanst29/tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models). For all the others you upload the file yourself.
+Model files are read from your `models/` folder first. Some models also have a public download fallback (see the **Fallback** column). For the others you add the file yourself.
 
-| Model | File in `models/` | Size | Best for | Source |
-|---|---|---|---|---|
-| Real-ESRGAN General x4v3 | `realesr-general-x4v3.onnx` (has fallback) | 4.6 MB | Fast all-rounder | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| Real-ESRGAN x4plus (FP16) | `realesrgan_x4plus_fp16.onnx` | 33 MB | Max photo detail | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| Real-ESRGAN x4plus (FP32) | `realesrgan_x4plus.onnx` (has fallback) | 67 MB | Same as FP16, GPU needed | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| Real-ESRGAN x4plus Anime 6B | `RealESRGAN_x4plus_anime_6B.onnx` | 18 MB | Anime, cartoons, art | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| 4x NomosWebPhoto RealPLKSR | `4xNomosWebPhoto_RealPLKSR.onnx` | 28 MB | Best 4x photos, noise and JPEG | [OpenModelDB](https://openmodeldb.info/) |
-| 2x NomosUni SPAN | `2xNomosUni_span_multijpg_ldl.onnx` | 1.7 MB | Native 2x, smooth photos | [OpenModelDB](https://openmodeldb.info/) |
-| 4x ClearReality V1 (SPAN) | `4x-ClearRealityV1.onnx` | 1.6 MB | Smooth web photos | [OpenModelDB](https://openmodeldb.info/) |
-| 4x Nomos8k SPAN | `4xNomos8k_span_otf_medium_fp32_opset17.onnx` | 1.6 MB | Sharp and smooth | [OpenModelDB](https://openmodeldb.info/) |
-| 4x LSDIR Compact C | `4xLSDIRCompactC.onnx` | 1.2 MB | Clean photos with JPEG or noise | [OpenModelDB](https://openmodeldb.info/) |
-| 4x LSDIR Compact | `4xLSDIRCompact.onnx` | 1.2 MB | Clean sources only | [OpenModelDB](https://openmodeldb.info/) |
+The model picker groups models into **Anime & Art** and photo tiers (**Low**, **Medium**, **High**, **Very high**), colour-coded by speed.
+
+**Photo models**
+
+| Model | File in `models/` | Size | Best for | Fallback | Source |
+|---|---|---|---|---|---|
+| 2x NomosUni SPAN | `2xNomosUni_span_multijpg_ldl.onnx` | 1.7 MB | Native 2x, smooth photos | No | [OpenModelDB](https://openmodeldb.info/) |
+| 4x NomosWebPhoto RealPLKSR | `4xNomosWebPhoto_RealPLKSR.onnx` | 28 MB | Best 4x photos, noise and JPEG | No | [OpenModelDB](https://openmodeldb.info/) |
+| 4x ClearReality V1 (SPAN) | `4x-ClearRealityV1.onnx` | 1.6 MB | Smooth web photos | No | [OpenModelDB](https://openmodeldb.info/) |
+| 4x LSDIR Compact C | `4xLSDIRCompactC.onnx` | 1.2 MB | Clean photos with JPEG or noise | No | [OpenModelDB](https://openmodeldb.info/) |
+| Real-ESRGAN General x4v3 | `realesr-general-x4v3.onnx` | 4.6 MB | Fast all-rounder, smoothest (can look waxy) | Yes ([tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| 4x Nomos8k SPAN | `4xNomos8k_span_otf_medium_fp32_opset17.onnx` | 1.6 MB | Sharp and smooth | No | [OpenModelDB](https://openmodeldb.info/) |
+| 4x LSDIR Compact | `4xLSDIRCompact.onnx` | 1.2 MB | Clean sources only | No | [OpenModelDB](https://openmodeldb.info/) |
+| Real-ESRGAN x4plus (FP16) | `realesrgan_x4plus_fp16.onnx` | 33 MB | Max photo detail | No | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| Real-ESRGAN x4plus (FP32) | `realesrgan_x4plus.onnx` | 67 MB | Same as FP16, GPU needed | Yes ([tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+
+**Anime and art models**
+
+| Model | File in `models/` | Size | Speed | Best for | Fallback | Source |
+|---|---|---|---|---|---|---|
+| Real-ESRGAN x4plus Anime 6B | `RealESRGAN_x4plus_anime_6B.onnx` | 18 MB | Medium | Anime, cartoons, art | Yes ([baker76/upscale-models](https://huggingface.co/baker76/upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| Real-ESRGAN AnimeVideo v3 | `realesr-animevideov3-x4.onnx` | 2.4 MB | Very fast | Fast anime, clean lines | Yes ([xiaojiaenen/lingtuan-sr-models](https://huggingface.co/xiaojiaenen/lingtuan-sr-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| PULSE 4x (FP16) | `4x_pulse_fp16.onnx` | 0.7 MB | Very fast | Tiny, sharp anime and art | Yes ([inYourOwnBrowser/PULSE](https://huggingface.co/inYourOwnBrowser/PULSE)) | [Hugging Face: PULSE](https://huggingface.co/inYourOwnBrowser/PULSE) |
+| 4x Rybu | `4x_rybu.onnx` | 5 MB | Fast | Community anime model | No | [OpenModelDB](https://openmodeldb.info/) |
 
 Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDIR dataset](https://github.com/ofsoundof/LSDIR), [Phhofm models](https://github.com/Phhofm/models) (Nomos, ClearReality and more).
 
+> [!NOTE]
+> **OpenModelDB models** are usually published as `.pth` files only. Convert them to ONNX (opset 17, for example with chaiNNer or spandrel) and put the result in `models/`.
+
 > [!TIP]
-> **FP16 twins.** Each model except the three big Real-ESRGAN x4plus and General ones has an optional `<file>_fp16.onnx` version (half the size, often faster). If your GPU supports it the app picks it automatically, otherwise it uses the normal file.
+> **FP16 twins.** These models have an optional `<file>_fp16.onnx` version (half the size, often faster): 2x NomosUni, NomosWebPhoto, ClearReality, LSDIR Compact C, Nomos8k, LSDIR Compact, General x4v3 and Anime 6B. If your GPU supports it the app picks it automatically, otherwise it uses the normal file. x4plus, AnimeVideo v3, PULSE and Rybu have no twin.
+
+> [!TIP]
+> **Native 2x.** When you ask for 2x output, the 4x SPAN models (ClearReality, Nomos8k) switch to the native 2x NomosUni model, so no 4x work is computed and thrown away.
 
 > [!WARNING]
-> **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3 or an FP16 build first.
+> **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
 
 ### 3. Video background remove
 
@@ -147,6 +166,9 @@ models/
 ├── u2netp.onnx                          # Remove background: Low (required for Low)
 ├── realesrgan_x4plus_fp16.onnx          # AI Upscale (optional)
 ├── RealESRGAN_x4plus_anime_6B.onnx
+├── realesr-animevideov3-x4.onnx
+├── 4x_pulse_fp16.onnx
+├── 4x_rybu.onnx
 ├── 4xNomosWebPhoto_RealPLKSR.onnx
 ├── 2xNomosUni_span_multijpg_ldl.onnx
 └── ...                                  # any other models you want
@@ -205,8 +227,9 @@ No build step.
 | U²-Netp | Apache-2.0 |
 | RMBG-1.4 (BRIA AI) | **Non-commercial** |
 | BiRefNet Lite 512 / 2K | Check each model page |
-| Real-ESRGAN models | BSD-3-Clause |
-| SPAN, Nomos, ClearReality, LSDIR models | Varies, check each model page |
+| Real-ESRGAN models (x4plus, Anime 6B, General x4v3, AnimeVideo v3) | BSD-3-Clause |
+| PULSE | MIT |
+| SPAN, Nomos, ClearReality, LSDIR, Rybu models | Varies, check each model page |
 | Robust Video Matting | **GPL-3.0** |
 | lamejs | **LGPL-3.0** |
 | Most other libraries | MIT or Apache-2.0 |

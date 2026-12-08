@@ -762,17 +762,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const JOBS=(()=>{const KEY='cvert.activity',list=[],subs=new Set();let uid=0;const O={cur:null,list};
-try{(JSON.parse(localStorage.getItem(KEY)||'[]')).forEach(j=>{if(j.status=='running')j.status='interrupted';j.outs=(j.outs||[]).map(o=>({name:o.name,size:o.size}));list.push(j)})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60).map(j=>({id:j.id,tool:j.tool,label:j.label,status:j.status,t0:j.t0,t1:j.t1,err:j.err,outs:(j.outs||[]).map(o=>({name:o.name,size:o.size}))}))))}catch(e){}};
+/* Result files live only as blob: URLs, which die when the page reloads. Keep a copy of every output in IndexedDB so previews and downloads survive a reload. */
+const DB=(()=>{let p;const open=()=>p||(p=new Promise((ok,no)=>{try{const r=indexedDB.open('cvert-activity',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+ const tx=async(m,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('b',m),r=f(t.objectStore('b'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+ return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)).then(()=>true,e=>{LOG.w('JOB','Could not keep output on this device: '+(e&&e.message||e));return false}),get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>{}),keys:()=>tx('readonly',s=>s.getAllKeys()).catch(()=>[])}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+try{(JSON.parse(localStorage.getItem(KEY)||'[]')).forEach(j=>{if(j.status=='running')j.status='interrupted';j.outs=(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k}));list.push(j)})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60).map(j=>({id:j.id,tool:j.tool,label:j.label,status:j.status,t0:j.t0,t1:j.t1,err:j.err,outs:(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k}))}))))}catch(e){}};
 const emit=()=>{save();subs.forEach(f=>f())};
 O.sub=f=>subs.add(f);
+/* bring saved outputs back as fresh blob URLs, and drop stored files that no job refers to any more */
+(async()=>{try{const used=new Set();await Promise.all(list.flatMap(j=>(j.outs||[]).filter(o=>o.k).map(async o=>{used.add(o.k);const b=await DB.get(o.k);if(b)o.url=URL.createObjectURL(b)})));
+ subs.forEach(f=>f());(await DB.keys()).forEach(k=>{if(!used.has(k)&&!list.some(j=>j.status=='running'&&String(k).startsWith(j.id+'|')))DB.del(k)})}catch(e){}})();
 O.start=(tool,label,onCancel)=>{const j={id:Date.now().toString(36)+(uid++),tool,label,status:'running',t0:Date.now(),outs:[],onCancel};list.unshift(j);O.cur=j;LOG.i('JOB','Started: '+tool+' - '+label);emit();return j};
 O.end=(j,st,err)=>{if(!j||j.status!='running')return;j.status=st;j.t1=Date.now();if(err)j.err=String(err.message||err);LOG[st=='failed'?'e':st=='done'?'i':'w']('JOB',j.tool+' '+st+' after '+((j.t1-j.t0)/1000).toFixed(1)+' s'+(err?': '+String(err.message||err):''));j.onCancel=null;if(O.cur===j)O.cur=null;emit()};
 O.cancel=j=>{if(j.status!='running')return;const f=j.onCancel;j.onCancel=null;j.status='cancelled';j.t1=Date.now();LOG.w('JOB',j.tool+' cancelled by user');emit();try{f&&f()}catch(e){}};
-O.remove=j=>{O.cancel(j);(j.outs||[]).forEach(o=>o.url&&URL.revokeObjectURL(o.url));const i=list.indexOf(j);if(i>=0)list.splice(i,1);if(O.cur===j)O.cur=null;emit()};
-O.clear=()=>{list.filter(j=>j.status!='running').forEach(j=>(j.outs||[]).forEach(o=>o.url&&URL.revokeObjectURL(o.url)));for(let i=list.length;i--;)if(list[i].status!='running')list.splice(i,1);emit()};
+O.remove=j=>{O.cancel(j);(j.outs||[]).forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)});const i=list.indexOf(j);if(i>=0)list.splice(i,1);if(O.cur===j)O.cur=null;emit()};
+O.clear=()=>{list.filter(j=>j.status!='running').forEach(j=>(j.outs||[]).forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)}));for(let i=list.length;i--;)if(list[i].status!='running')list.splice(i,1);emit()};
 O.dead=()=>!!(O.cur&&O.cur.status=='cancelled');
-O.addOut=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;j.outs.push({name,size:blob.size,url:URL.createObjectURL(blob)});LOG.i('JOB','Output ready: '+name+' ('+(blob.size/1048576).toFixed(2)+' MB)');emit()};
+O.addOut=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;const o={name,size:blob.size,url:URL.createObjectURL(blob),k:j.id+'|'+j.outs.length};j.outs.push(o);DB.put(o.k,blob).then(ok=>{if(!ok){o.k=null;save()}});LOG.i('JOB','Output ready: '+name+' ('+(blob.size/1048576).toFixed(2)+' MB)');emit()};
 /* run fn as a tracked job; Cancel frees the screen right away and drops any late result */
 O.run=async(tool,label,fn)=>{let stop;const gate=new Promise((_,no)=>{stop=()=>no(new Error('Cancelled.'))}),j=O.start(tool,label,stop);
  try{const r=await Promise.race([fn(j),gate]);O.end(j,'done');return r}catch(e){O.end(j,j.status=='cancelled'?'cancelled':'failed',e);throw e}finally{if(O.cur===j)O.cur=null}};

@@ -424,6 +424,100 @@ dialog.about .lgc[aria-pressed=true]{background:var(--tx);color:var(--bg);border
 .lgo{height:min(42vh,340px);overflow:auto;background:#07080a;border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;overscroll-behavior:contain}
 .lgo .lr{white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0;color:#d7dae0}
 .lgo .lr.V{color:#8b949e}.lgo .lr.D{color:#79c0ff}.lgo .lr.W{color:#f5c542}.lgo .lr.E{color:#ff6b6b;font-weight:600}
+.enline i{background:rgba(255,255,255,.92);box-shadow:0 0 6px rgba(0,0,0,.3)}
+.enline i:after{width:48px;height:48px;margin:-24px 0 0 -24px;border:2px solid rgba(255,255,255,.9);background:rgba(255,255,255,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill='white' d='M10 7v12L3 13zM16 7v12l7-6z'/%3E%3C/svg%3E") center/26px no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 14px rgba(0,0,0,.35);transition:background-color .15s}
+.enline:active i:after{background-color:rgba(255,255,255,.32)}
+.entag{top:14px;padding:6px 14px;background:rgba(20,20,20,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:500;font-size:13px;letter-spacing:.04em}
+.entag.l{left:14px}.entag.r{right:14px}
+.enview.esv{border-radius:14px}
+/* clean model drawer: flat list rows, hairline dividers, no per-row glow */
+.mlist{gap:10px;padding:6px;border:1px solid var(--ln);border-radius:18px;background:var(--cd)}
+.mgrp{border:0;border-radius:12px;background:none}
+.mgrp+.mgrp{border-top:1px solid var(--ln);border-radius:0}
+.mgrp>summary{padding:12px 10px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.mgrp>summary::before{width:8px;height:8px;box-shadow:none}
+.mgrp[open]>summary{color:var(--tx)}
+.mgrp>.mopt,.mopt{width:100%;margin:0;padding:12px 10px;gap:12px;border:0;border-radius:12px;background:none;box-shadow:none}
+.mgrp>.mopt+.mopt{border-top:1px solid color-mix(in srgb,var(--ln) 70%,transparent);border-radius:0}
+.mgrp>.mopt:last-child{margin-bottom:4px}
+.mopt:hover{background:color-mix(in srgb,var(--tx) 4%,transparent);box-shadow:none;border-color:transparent}
+.mopt.sel,.mgrp>.mopt.sel{background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:12px;box-shadow:none}
+.mopt.sel+.mopt{border-top-color:transparent}
+.mopt .mled,.mdd .mled{width:8px;height:8px;box-shadow:none;animation:none}
+.mopt .mtx b{font-size:14.5px;font-weight:600}
+.mopt .mtx small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mopt .mtx{flex:1}
+.mmeta{flex:none;margin-left:auto;text-align:right;font-size:11.5px;line-height:1.35;color:var(--mu);font-variant-numeric:tabular-nums}
+.mdd .mmeta{display:none}
+.mopt.sel .mtx b{color:var(--ac)}
+/* model button icon: ( = ) closed, ( X ) open */
+.mico{flex:none;position:relative;width:34px;height:34px;margin-left:auto}
+.mico i{position:absolute;left:50%;top:50%;width:14px;height:2px;margin-left:-7px;border-radius:2px;background:var(--tx);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.mico i:first-child{transform:translateY(-4px)}
+.mico i:last-child{transform:translateY(3px)}
+.mdd[aria-expanded=true] .mico i:first-child{transform:translateY(-1px) rotate(45deg)}
+.mdd[aria-expanded=true] .mico i:last-child{transform:translateY(-1px) rotate(-45deg)}
+@media(prefers-reduced-motion:reduce){.mico i{transition:none}}
+/* model list open / close */
+.mlist:not([hidden]){transform-origin:top center;animation:mlin .28s cubic-bezier(.2,.8,.2,1)}
+.mlist.mout{animation:mlout .2s ease forwards;pointer-events:none}
+@keyframes mlin{from{opacity:0;transform:translateY(-8px) scaleY(.96)}to{opacity:1;transform:none}}
+@keyframes mlout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px) scaleY(.96)}}
+.mgrp .mopt{animation:moptin .3s cubic-bezier(.2,.8,.2,1) both}
+.mgrp .mopt:nth-of-type(2){animation-delay:.03s}.mgrp .mopt:nth-of-type(3){animation-delay:.06s}.mgrp .mopt:nth-of-type(4){animation-delay:.09s}.mgrp .mopt:nth-of-type(n+5){animation-delay:.12s}
+@keyframes moptin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.mlist:not([hidden]),.mlist.mout,.mgrp .mopt{animation:none}}
+/* AI models: own page */
+.mmw{z-index:62}
+.mmlink{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:14px;border:1px solid var(--ln);border-radius:16px;background:var(--cd);text-align:left}
+.mmlink .si{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.mmlink .si svg{width:19px;height:19px}
+.mmlink div{flex:1;min-width:0}.mmlink b{display:block;font-size:15px}.mmlink small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
+.mmlink>svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--mu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mmpage{padding:14px}
+.mmsum{font-size:13.5px;color:var(--mu);margin-bottom:10px}
+/* previews on finished jobs */
+.jpv{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.jpv.one{grid-template-columns:1fr}
+.pvt{position:relative;display:block;padding:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden;aspect-ratio:1;cursor:zoom-in;
+ background:repeating-conic-gradient(color-mix(in srgb,var(--tx) 10%,transparent) 0 25%,transparent 0 50%) 0 0/16px 16px,var(--bg)}
+.jpv.one .pvt{aspect-ratio:auto;max-height:280px}
+.pvt img,.pvt video{display:block;width:100%;height:100%;object-fit:cover}
+.jpv.one .pvt img,.jpv.one .pvt video{height:auto;max-height:280px;object-fit:contain}
+.pvplay{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/22px no-repeat;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pvt.aud{display:flex;align-items:center;gap:10px;aspect-ratio:auto;padding:10px 12px;background:var(--bg);cursor:pointer;text-align:left}
+.pvt.aud .pvplay{position:static;margin:0;flex:none;width:36px;height:36px;background-color:var(--ac)}
+.pvt.aud span{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.jlb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;display:none;flex-direction:column}
+dialog.jlb[open]{display:flex;animation:mfade2 .2s ease}
+dialog.jlb::backdrop{background:#000}
+@keyframes mfade2{from{opacity:0}to{opacity:1}}
+.jlbbar{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+.jlbbar span{flex:1;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jlbdl,.jlbx{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff}
+.jlbdl svg{width:19px;height:19px}.jlbx svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+.jlbin{flex:1;min-height:0;display:grid;place-items:center;padding:8px 8px calc(16px + env(safe-area-inset-bottom,0px))}
+.jlbin img,.jlbin video{max-width:100%;max-height:100%;object-fit:contain;
+ background:repeating-conic-gradient(#222 0 25%,#111 0 50%) 0 0/20px 20px}
+.jlbin audio{width:min(480px,100%)}
+/* file previews + full-screen download */
+.pvt.fil{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 10px;background:var(--bg);cursor:pointer}
+.jpv.one .pvt.fil{aspect-ratio:auto;flex-direction:row;justify-content:flex-start;gap:12px;text-align:left}
+.pvt.fil span{max-width:100%;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jpv.one .pvt.fil span{flex:1;min-width:0}
+.pvt.fil em{font-style:normal;font-size:11.5px;color:var(--mu)}
+.pvext{flex:none;display:grid;place-items:center;width:46px;height:56px;border-radius:8px 16px 8px 8px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font:700 11px/1 ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.02em}
+.pvext.big{width:84px;height:104px;border-radius:12px 28px 12px 12px;font-size:17px}
+.jlbbar small{display:block;font-size:11.5px;font-weight:500;opacity:.6}
+.jlbdl{width:auto;padding:0 16px;border-radius:999px;gap:7px;display:flex;align-items:center;background:var(--ac);color:var(--on);text-decoration:none}
+.jlbdl b{font-size:14px}
+.jlbfile{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:420px;width:100%;padding:24px;text-align:center}
+.jlbfile b{font-size:16px;word-break:break-all}
+.jlbfile small{opacity:.6;font-size:13px}
+.jlbbig{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:15px;border-radius:16px;background:var(--ac);color:var(--on);font-weight:700;font-size:16px;text-decoration:none}
+.jlbbig svg{width:20px;height:20px}
+.jlbin.txt{display:block;overflow:auto}
+.jlbtxt{margin:0;padding:14px;border-radius:12px;background:#111;color:#e8e8e8;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;min-height:100%}
 </style>
 <style id="ux2">
 /* ===== UX2: refined buttons, sliders, switches, segmented controls ===== */
@@ -1234,6 +1328,45 @@ async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='isnet'?
 Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['clean','Clean edges (phone friendly)'],['isnet','High (IS-Net, clean edges)'],['high','High (BiRefNet 512)'],['high2','High (most detail)']],desc:{isnet:'IS-Net: 1024 px with edge cleanup, downloads once (about 91 MB)',clean:'BiRefNet Lite 512 plus edge cleanup at your photo\u2019s full size. Light enough for phones',low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'Finest detail, 1024 px input. Downloads once (90 to 125 MB). Phones that cannot run it drop to 768 or 512 px'}}});
 add({id:'heic-to-jpg',c:'image',n:'HEIC to JPG',d:'iPhone photos (HEIC) to JPG, PNG or WebP. Many files at once, no limits.',b:'HEIC',k:'file',run:heic,acc:'.heic,.heif,image/heic,image/heif,image/*',fmt:'jpg',fmts:[['jpg','JPG'],['png','PNG'],['webp','WebP']],f:['fmt','iq','w']});
 add({id:'compress-image',c:'image',n:'Compress image',d:'Shrink JPG, PNG or WebP photos, or hit a target size like 200 KB.',b:'TINY',k:'file',run:squeeze,acc:'image/*',fmt:'webp',fmts:[['webp','WebP (smallest)'],['jpg','JPG']],f:['kb','fmt','iq','w'],df:{iq:75},main:['kb','fmt']});
+Object.assign(FD,{look:{l:'Look',t:'sel',v:'auto',o:[['auto','Auto (reads the photo)'],['golden','Golden hour'],['dreamy','Dreamy sky'],['forest','Sunlit forest'],['night','Moody night'],['teal','Teal & orange']]},cs:{l:'Strength',t:'rng',min:0,max:100,v:80},flare:{l:'Sun glow & flare',t:'sel',v:'on',o:[['on','On'],['off','Off']]},grain:{l:'Film grain',t:'rng',min:0,max:100,v:20}});
+/* Cinematic grade: sh/hi = shadow/highlight tint, c = contrast, s = saturation, lift = faded blacks, g = glow, fc = flare colour */
+const CINE={golden:{n:'Golden hour',sh:[.02,-.01,-.05],hi:[.10,.04,-.07],c:1.12,s:1.12,lift:.05,g:.55,fc:[255,170,70]},
+ dreamy:{n:'Dreamy sky',sh:[-.03,.0,.05],hi:[.06,.03,-.01],c:1.02,s:1.05,lift:.08,g:.45,fc:[255,214,160]},
+ forest:{n:'Sunlit forest',sh:[-.02,.02,.0],hi:[.09,.05,-.06],c:1.1,s:.95,lift:.06,g:.5,fc:[255,190,95]},
+ night:{n:'Moody night',sh:[-.04,.01,.07],hi:[.08,.03,-.04],c:1.15,s:.9,lift:.07,g:.35,fc:[255,160,90]},
+ teal:{n:'Teal & orange',sh:[-.05,.02,.06],hi:[.08,.02,-.06],c:1.14,s:1.08,lift:.04,g:.3,fc:[255,180,110]}};
+function cineRead(im){const S=64,c=document.createElement('canvas');c.width=S;c.height=S;const x=c.getContext('2d');x.drawImage(im,0,0,S,S);const d=x.getImageData(0,0,S,S).data;
+ let L=0,warm=0,sky=0,green=0,n=S*S,bx=0,by=0,bw=0;
+ for(let i=0,p=0;i<d.length;i+=4,p++){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=.2126*r+.7152*g+.0722*b,y=(p/S|0)/S;L+=l;
+  if(r>g&&g>b&&r-b>.18)warm++;if(b>r+.06&&b>=g&&y<.6)sky++;else if(r>.85&&g>.85&&b>.85&&y<.5)sky+=.5;if(g>r+.03&&g>b+.03)green++;
+  if(l>.82){const w=(l-.82)*10;bx+=(p%S)/S*w;by+=y*w;bw+=w}}
+ L/=n;warm/=n;sky/=n;green/=n;const look=L<.27?'night':warm>.3?'golden':sky>.28?'dreamy':green>.25?'forest':'teal';
+ return{look,sun:bw>.4?[bx/bw,by/bw]:null}}
+async function cinematic(files,o){for(const f of files){status(0,'Reading '+f.name+'...');const im=await loadImg(f),w=im.naturalWidth,h=im.naturalHeight,a=cineRead(im),
+  key=o.look&&o.look!='auto'?o.look:a.look,P=CINE[key],k=(o.cs===undefined?80:+o.cs)/100,gr=(o.grain===undefined?20:+o.grain)/100*.09;
+ status(.3,'Grading as '+P.n+'...');const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0);
+ const id=x.getImageData(0,0,w,h),d=id.data;
+ for(let i=0;i<d.length;i+=4){let r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;const l0=.2126*r+.7152*g+.0722*b,sw=(1-l0)*(1-l0),hw=l0*l0;
+  let R=r+P.sh[0]*sw+P.hi[0]*hw,G=g+P.sh[1]*sw+P.hi[1]*hw,B=b+P.sh[2]*sw+P.hi[2]*hw;
+  const l=.2126*R+.7152*G+.0722*B;R=l+(R-l)*P.s;G=l+(G-l)*P.s;B=l+(B-l)*P.s;
+  R=.5+(R-.5)*P.c;G=.5+(G-.5)*P.c;B=.5+(B-.5)*P.c;R=P.lift+R*(1-P.lift);G=P.lift+G*(1-P.lift);B=P.lift*1.1+B*(1-P.lift);
+  if(gr){const z=(Math.random()-.5)*gr;R+=z;G+=z;B+=z}
+  d[i]=(r+(R-r)*k)*255;d[i+1]=(g+(G-g)*k)*255;d[i+2]=(b+(B-b)*k)*255}
+ x.putImageData(id,0,0);status(.7,'Adding glow...');
+ /* Bloom: bright pass on a tiny copy, scaled back up (scaling blurs it) and screened on top */
+ const sw2=Math.max(8,w>>4),sh2=Math.max(8,h>>4),s=document.createElement('canvas');s.width=sw2;s.height=sh2;const sx=s.getContext('2d');sx.drawImage(c,0,0,sw2,sh2);
+ const sd=sx.getImageData(0,0,sw2,sh2);for(let i=0;i<sd.data.length;i+=4){const l=(sd.data[i]+sd.data[i+1]+sd.data[i+2])/765,m=Math.max(0,(l-.55)/.45);sd.data[i]*=m;sd.data[i+1]*=m*.92;sd.data[i+2]*=m*.8}sx.putImageData(sd,0,0);
+ x.save();x.globalCompositeOperation='screen';x.globalAlpha=P.g*k;x.imageSmoothingQuality='high';x.drawImage(s,0,0,w,h);x.restore();
+ const M=Math.min(w,h);
+ if(o.flare!='off'&&k>0){const [fx,fy]=a.sun?[a.sun[0]*w,a.sun[1]*h]:[w*.78,h*.18],fc=P.fc.join(',');x.save();x.globalCompositeOperation='screen';
+  let gd=x.createRadialGradient(fx,fy,0,fx,fy,M*.9);gd.addColorStop(0,'rgba('+fc+','+(.55*k)+')');gd.addColorStop(.35,'rgba('+fc+','+(.18*k)+')');gd.addColorStop(1,'rgba('+fc+',0)');x.fillStyle=gd;x.fillRect(0,0,w,h);
+  /* faint rainbow halo ring around the light, like a lens flare */
+  const R0=M*.42;gd=x.createRadialGradient(fx,fy,R0*.82,fx,fy,R0*1.18);[[0,'255,60,60'],[.25,'255,200,60'],[.5,'80,255,120'],[.75,'70,140,255'],[1,'180,80,255']].forEach(([p,cl],j)=>gd.addColorStop(p,'rgba('+cl+','+((j==0||j==4)?0:.13*k)+')'));
+  x.fillStyle=gd;x.fillRect(0,0,w,h);x.restore()}
+ /* vignette */
+ const vg=x.createRadialGradient(w/2,h/2,M*.35,w/2,h/2,Math.hypot(w,h)/2);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,0,'+(.45*k)+')');x.fillStyle=vg;x.fillRect(0,0,w,h);
+ await out(await blobOf(c,'image/jpeg',.93),base(f.name)+'-cinematic-'+key+'.jpg')}}
+add({id:'photo-to-cinematic',c:'image',n:'Photo to cinematic',d:'Auto colour grade that reads your photo (sunset, sky, night, forest) and adds glow, sun flare and film grain.',b:'CINE',k:'file',run:cinematic,acc:'image/*',f:['look','cs','flare','grain'],main:['look','cs']});
 add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has four options (IS-Net and three BiRefNet Lite builds) that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
 add({id:'image-to-text',c:'image',n:'Image to text (OCR)',d:'Read the text from a photo or screenshot. 14 languages.',b:'OCR',k:'file',run:ocr,acc:'image/*',f:['olang'],note:'The first run downloads the language data. Straight, sharp photos give the best result.'});
 add({id:'qr-code-generator',c:'image',n:'QR code generator',d:'Links, text or Wi-Fi to a QR code. PNG and SVG, custom colours, no expiry.',b:'QR',k:'qr'});
@@ -1743,7 +1876,7 @@ const MODELS={
  nomos2x:{name:'2x NomosUni SPAN (native 2x)',rank:1,tag:'#1 smooth photos (2x)',file:'2xNomosUni_span_multijpg_ldl.onnx',mb:1.7,passes:1,scale:2,speed:'Very fast',
   desc:'Native 2x SPAN model for photos with JPEG damage. No 4x work is computed and thrown away when you only need 2x.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
   ms:{wasm:.015,webgpu:.0015},tile:{wasm:[128,8],webgpu:[256,8]}},
- webphoto:{name:'4x NomosWebPhoto RealPLKSR',rank:2,tag:'#2 best 4x photo quality',file:'4xNomosWebPhoto_RealPLKSR.onnx',mb:28,passes:1,scale:4,speed:'Medium',
+ webphoto:{name:'4x NomosWebPhoto RealPLKSR',rank:2,tag:'#2 best 4x photo quality',file:'4xNomosWebPhoto_RealPLKSR.onnx',mb:28,plk:1,passes:1,scale:4,speed:'Medium',
   desc:'Photo model trained on realistic noise, lens blur and JPEG/WebP damage. Much lighter than Real-ESRGAN x4plus with a cleaner, more natural look.',need:'GPU recommended. CPU is slow.',gpuNeed:1,
   ms:{wasm:.25,webgpu:.012},tile:{wasm:[96,8],webgpu:[256,8]}},
  lsdirc:{name:'4x LSDIR Compact C',rank:4,tag:'#4 clean photos, JPEG/noise',file:'4xLSDIRCompactC.onnx',mb:1.2,passes:1,scale:4,speed:'Very fast',
@@ -1757,7 +1890,14 @@ const MODELS={
   ms:{wasm:.05,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}},
  pulse:{name:'PULSE 4x (FP16)',rank:12,tag:'tiny, sharp anime and art',file:'4x_pulse_fp16.onnx',fb:'https://huggingface.co/inYourOwnBrowser/PULSE/resolve/main/onnx/4x_pulse_fp16.onnx',art:1,mb:.7,passes:1,scale:4,speed:'Very fast',
   desc:'Ultra-small MIT-licensed model for anime, illustrations and clean stills. Under 1 MB, no attention layers, runs fast on phone GPUs.',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
-  ms:{wasm:.02,webgpu:.002},tile:{wasm:[128,8],webgpu:[256,8]}}};
+  ms:{wasm:.02,webgpu:.002},tile:{wasm:[128,8],webgpu:[256,8]}},
+ /* OpenModelDB community models. Only .pth files are published: convert to ONNX (chaiNNer or spandrel, opset 17, input name any) and put them in ./models/. */
+ anifilm:{name:'4x Anifilm Compact',rank:13,tag:'DVD anime, fixes colour',file:'4x-anifilm-compact.onnx',art:1,mb:2.4,passes:1,scale:4,speed:'Very fast',
+  desc:'Compact model by Kim2091, trained on Dragon Ball movie frames straight from DVD. Cleans old anime, corrects some colour-space issues, slightly soft. Licence CC-BY-NC-SA-4.0 (non-commercial).',need:'Fine on any phone GPU, and usable on CPU.',gpuNeed:0,
+  ms:{wasm:.05,webgpu:.005},tile:{wasm:[112,8],webgpu:[256,8]}},
+ rybu:{name:'4x Rybu',rank:14,tag:'community anime model',file:'4x_rybu.onnx',art:1,mb:5,passes:1,scale:4,speed:'Fast',
+  desc:'Small community 4x model from OpenModelDB. Timing is a guess until your first run.',need:'Phone GPU recommended.',gpuNeed:0,
+  ms:{wasm:.12,webgpu:.008},tile:{wasm:[96,8],webgpu:[256,8]}}};
 /* FP16 twins: each *_fp16.onnx in ./models is half the size and faster on GPUs with shader-f16. They are hidden from the picker and picked automatically by pickModel. */
 for(const k of['nomos2x','webphoto','clearreality','lsdirc','nomos8k','lsdir','general','anime']){const b=MODELS[k];
  MODELS[k+'16']={...b,name:b.name+' (FP16)',rank:b.rank+.5,tag:'half size, faster with f16 GPUs',desc:'FP16 build: half the file size and often faster on GPUs with shader-f16. If your GPU cannot run it, the app switches to the full-precision model by itself. '+b.desc,file:b.file.replace(/\.onnx$/,'_fp16.onnx'),fb:undefined,twin:b.twin?b.twin+'16':undefined,half:undefined,mb:+(b.mb/2).toFixed(1),isHalf:1,hide:1,art:b.art,ms:{wasm:b.ms.wasm,webgpu:b.ms.webgpu*.6}};b.half=k+'16'}
@@ -1816,6 +1956,8 @@ function liveTile(m,e,k,pref){
    S=Math.min(S,Math.floor(Math.sqrt(lim/(m.hr*by))/(m.scale||4)/8)*8);
    if(IS_MOBILE)S=Math.min(S,128)}
  }else{S=m.tile.wasm[0];if(k)S=Math.min(S,k);if(IS_MOBILE)S=Math.min(S,MOBILE_TILE)}
+ /* RealPLKSR: its 17x17 convs make one big GPU job that can block a phone GPU (and the whole screen) for many seconds. Smaller tiles = shorter jobs, so the UI keeps getting frames. */
+ if(m.plk&&e=='webgpu'&&!pref)S=Math.min(S,IS_MOBILE?96:192);
  return[Math.max(64,S),m.hr?TILE_PAD_HR:TILE_PAD]}
 (window.AIREG=window.AIREG||[]).push({group:'Remove background (U2-Netp, BiRefNet 2K)',cache:'cvert-bg-v1',items:[{name:'U2-Netp (Low)',mb:5,file:'models/u2netp.onnx',dl:null},{name:'IS-Net (High, clean edges)',mb:91,file:'models/isnet-general-use-fp16.onnx',dl:'https://huggingface.co/tiper-penta/isnet-general-use-fp16/resolve/main/isnet-general-use-fp16.onnx'},{name:'BiRefNet Lite 1024 (High detail, phones)',mb:123,file:'models/birefnet_lite_1024_fp16.onnx',dl:'https://huggingface.co/wonfy/BiRefNet_lite-ONNX-webgpu/resolve/main/onnx/model_fp16.onnx'},{name:'BiRefNet Lite 2K (High detail, desktop)',mb:90,file:'models/birefnet_lite_2k_fp16.onnx',dl:'https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX/resolve/main/onnx/model_fp16.onnx'}]});
 (window.AIREG=window.AIREG||[]).push({group:'AI Upscale (Real-ESRGAN, SPAN)',cache:'cvert-esrgan-v1',items:Object.values(MODELS).filter(m=>!m.hide).map(m=>({name:m.name,mb:m.mb,file:'models/'+m.file,dl:m.fb||null}))});
@@ -1862,8 +2004,21 @@ function getSession(id,say){
   epWarn='';
   if(gpuOK){
    try{
-    sess=await mk([{name:'webgpu',deviceType:'gpu',powerPreference:'high-performance',preferredLayout:'NHWC'}]);
-    const tW=performance.now();await warmup(sess);LOG.i('ENGINE','WebGPU warm-up (shader compile) took '+Math.round(performance.now()-tW)+' ms');
+    /* NHWC is faster, but ORT's WebGPU DepthToSpace (the pixel-shuffle in SPAN / Real-ESRGAN upsamplers) fails in NHWC on some GPUs. Retry in NCHW before giving up on the GPU. */
+    /* RealPLKSR only: its large-kernel convs can be ~50x slower in one layout than the other on some GPUs (Mali).
+       Time a small tile in both layouts once per device, remember the winner, and use it from then on. */
+    const plk=MODELS[id]&&MODELS[id].plk,LK='cvert.esrgan.layout.'+id;let saved=null;try{saved=localStorage.getItem(LK)}catch(e){}
+    const lays=plk?(saved?[saved,saved=='NHWC'?'NCHW':'NHWC']:['NCHW','NHWC']):['NHWC','NCHW'];
+    let lerr=null,best=null;for(const lay of lays){let s1=null;try{
+     s1=await mk([{name:'webgpu',deviceType:'gpu',powerPreference:'high-performance',preferredLayout:lay}],plk&&!saved);
+     const tW=performance.now();await warmup(s1);LOG.i('ENGINE','WebGPU warm-up ('+lay+', shader compile) took '+Math.round(performance.now()-tW)+' ms');
+     if(!plk||saved){sess=s1;lerr=null;best=null;break}
+     say('Testing the fastest GPU mode for this model ('+lay+', one time only)...');
+     const ms=await benchSess(s1);LOG.i('ENGINE','RealPLKSR '+lay+': '+Math.round(ms)+' ms per 64 px test tile');
+     if(!best||ms<best.ms){if(best)try{await best.s.release()}catch(e){}best={s:s1,ms,lay}}else await s1.release();lerr=null}
+     catch(e){lerr=e;LOG.w('ENGINE','WebGPU '+lay+' failed:',e&&e.message||e);try{if(s1)await s1.release()}catch(e2){}}}
+    if(best){sess=best.s;try{localStorage.setItem(LK,best.lay)}catch(e){}LOG.i('ENGINE','RealPLKSR will use '+best.lay+' on this device')}
+    if(!sess)throw lerr||new Error('WebGPU session failed');
     ep='webgpu';
     await gpuStitchInit()
    }catch(e){
@@ -1887,6 +2042,8 @@ async function fp16Ok(){ /* tiny smooth test image: a good model returns finite 
  const t=new ort.Tensor('float32',f,[1,3,n,n]);let r=null;
  try{r=await sess.run({[sess.inputNames[0]]:t});const d=await r[sess.outputNames[0]].getData();let s2=0; /* getData(): the output may live on the GPU */for(let i=0;i<d.length;i+=7){if(!isFinite(d[i]))return false;s2+=d[i]}return Math.abs(s2/Math.ceil(d.length/7)-sum/f.length)<.15}
  catch(e){return false}finally{dispose(t);if(r)dispose(r[sess.outputNames[0]])}}
+async function benchSess(s){const n=64,t=new ort.Tensor('float32',new Float32Array(3*n*n).fill(.5),[1,3,n,n]);try{let r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k]); /* 1st run compiles shaders for this size */
+ const t0=performance.now();r=await s.run({[s.inputNames[0]]:t});const o=r[s.outputNames[0]];if(o.getData)await o.getData();for(const k in r)dispose(r[k]);return performance.now()-t0}finally{dispose(t)}}
 async function warmup(s){const t=new ort.Tensor('float32',new Float32Array(3*16*16),[1,3,16,16]);try{const r=await s.run({[s.inputNames[0]]:t});for(const k in r)dispose(r[k])}finally{dispose(t)}}
 async function toWasm(){LOG.w('ENGINE','Switching this job to the CPU (WASM engine)');try{if(sess)await sess.release()}catch(e){LOG.w('ENGINE','Could not release the GPU session:',e)}sess=await ort.InferenceSession.create(modelBuf,{executionProviders:['wasm'],...sessOpts(false)});ep='wasm'}
 async function releaseEngine(){ /* frees the GPU session + model weights; call when leaving the tool, not mid-job */
@@ -2037,6 +2194,7 @@ function view(box){
  <div class="esbar" id="es_barw" hidden><i id="es_bar"></i></div>
  <div id="es_st" role="status" style="margin-top:12px;color:var(--mu);font-size:14px"></div>
  <div id="es_work" hidden><div class="enview esv" id="es_view"><div class="eninner" id="es_inner" style="--s:50%"><canvas id="es_v"></canvas><span class="entag l">Before</span><span class="entag r" id="es_tr" hidden>After</span><div class="enline" id="es_line" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></div></div></div>
+ <div class="seg" id="es_mode" hidden style="margin-top:12px"><button type="button" data-m="o" aria-pressed="false">Original</button><button type="button" data-m="c" aria-pressed="true">Compare</button><button type="button" data-m="u" aria-pressed="false">Upscaled</button></div>
  <div class="row" style="margin-top:12px;align-items:center"><span class="vzt" id="es_info"></span><button class="btn" type="button" id="es_zoom" style="margin-left:auto">View at 100%</button></div>
  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn big" type="button" id="es_dl" disabled>Download upscaled</button><a class="btn" id="es_orig" download>Original (untouched)</a></div></div></div>`;
  const q=id=>box.querySelector('#es_'+id),cv=q('v'),cx=cv.getContext('2d'),inner=q('inner'),line=q('line'),
@@ -2053,15 +2211,24 @@ function view(box){
   return f>=.999?0:-f};
  /* custom model picker: every model is a glowing box; the hidden <select id=es_model> still holds the value */
  const msel=q('model'),mbtn=q('mdd'),mlist=q('mlist'),gl=m=>GLOW[m.speed]||'#8a8f98',
-  mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3&&!m.isHalf?'★ ':''}${esc(m.tag)} · ${m.mb} MB · ${m.speed}</small></div>`;
+  mcard=m=>`<div class="mled"></div><div class="mtx"><b>${esc(m.name)}</b><small>${m.rank<=3&&!m.isHalf?'★ ':''}${esc(m.tag)}</small></div><span class="mmeta">${m.mb} MB<br>${esc(m.speed)}</span>`;
  const TIERS=[['Anime & art',null,'#c084fc'],['Photos: low',['Very fast'],'#3ecf5a'],['Photos: medium',['Fast','Medium'],'#f5b82e'],['Photos: high',['Heavy'],'#ff8a2b'],['Photos: very high',['Heaviest'],'#ef4444']];
  mlist.innerHTML=TIERS.map(([t,sp,col])=>{const ms=Object.entries(MODELS).filter(([k,m])=>!m.hide&&(sp?!m.art&&sp.includes(m.speed):m.art)).sort((a,b)=>a[1].rank-b[1].rank);if(!ms.length)return'';
   return`<details class="mgrp" style="--t:${col}"><summary><span>${t}</span><i>${ms.length}</i><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>${ms.map(([k,m])=>`<button type="button" class="mopt" role="option" data-k="${k}" style="--g:${gl(m)}">${mcard(m)}</button>`).join('')}</details>`}).join('');
- mlist.addEventListener('toggle',e=>{if(e.target.open)for(const d of mlist.querySelectorAll('details'))if(d!==e.target)d.open=false},true);
+ /* groups slide open/closed (height animation); only one group open at a time */
+ const grp=(d,open)=>{d._t=open;if(d._a)d._a.cancel();const h0=d.offsetHeight;d.open=true;const h1=open?d.scrollHeight:d.querySelector('summary').offsetHeight;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate){d.open=open;return}
+  d._a=d.animate([{height:h0+'px'},{height:h1+'px'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});d._a.onfinish=()=>{d._a=null;d.open=d._t}};
+ mlist.addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm)return;e.preventDefault();const d=sm.parentNode,open=!(d._t===undefined?d.open:d._t);
+  if(open)for(const o of mlist.querySelectorAll('details'))if(o!==d&&(o._t===undefined?o.open:o._t))grp(o,false);grp(d,open)});
  const mdd={
-  draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<svg class="mchev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';for(const b of mlist.querySelectorAll('.mopt'))b.classList.toggle('sel',b.dataset.k==msel.value)},
+  draw(){const m=MODELS[msel.value];mbtn.style.setProperty('--g',gl(m));mbtn.innerHTML=mcard(m)+'<span class="mico" aria-hidden="true"><i></i><i></i></span>';for(const b of mlist.querySelectorAll('.mopt'))b.classList.toggle('sel',b.dataset.k==msel.value)},
   sync(){mbtn.classList.toggle('off',msel.disabled);if(msel.disabled)mlist.hidden=true},
-  toggle(f){mlist.hidden=f===undefined?!mlist.hidden:!f;if(!mlist.hidden)for(const d of mlist.querySelectorAll('details'))d.open=!!d.querySelector('.mopt.sel');mbtn.setAttribute('aria-expanded',String(!mlist.hidden))}};
+  toggle(f){const closing=mlist.classList.contains('mout'),shown=!mlist.hidden&&!closing,open=f===undefined?!shown:!!f;
+   clearTimeout(mlist._tm);
+   if(open&&!shown){mlist.classList.remove('mout');if(mlist.hidden){for(const d of mlist.querySelectorAll('details')){if(d._a)d._a.cancel();d._a=null;d._t=undefined;d.open=false}mlist.hidden=false}}
+   else if(!open&&shown){mlist.classList.add('mout');mlist._tm=setTimeout(()=>{mlist.hidden=true;mlist.classList.remove('mout')},200)}
+   mbtn.setAttribute('aria-expanded',String(open))}};
  mbtn.onclick=()=>{if(!msel.disabled)mdd.toggle()};
  mlist.onclick=e=>{const b=e.target.closest('.mopt');if(!b)return;msel.value=b.dataset.k;msel.dispatchEvent(new Event('change'));mdd.draw();mdd.toggle(false)};
  box.addEventListener('click',e=>{if(!e.target.closest('.mwrap'))mdd.toggle(false)});
@@ -2092,14 +2259,19 @@ function view(box){
    origImg=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+f.name));i.src=origUrl});
    const iw=origImg.naturalWidth||1024,ih=origImg.naturalHeight||1024;
    done=false;tw=iw;th=ih;cb.width=cv.width=iw;cb.height=cv.height=ih;cb.getContext('2d').drawImage(origImg,0,0,iw,ih);
-   q('tr').hidden=true;q('line').hidden=true;Z.s=1;Z.x=Z.y=0;applyZ();q('dl').disabled=true;q('orig').href=origUrl;q('orig').download=f.name;
+   q('tr').hidden=true;q('line').hidden=true;q('mode').hidden=true;inner.querySelector('.entag.l').hidden=false;inner.querySelector('.entag.l').textContent='Before';Z.s=1;Z.x=Z.y=0;applyZ();q('dl').disabled=true;q('orig').href=origUrl;q('orig').download=f.name;
    q('work').hidden=false;q('go').disabled=false;q('info').textContent=iw+'x'+ih+' original';redraw();say('');caption()}
   catch(e){say(e.message||String(e),1)}}
  q('file').onchange=e=>setFile(e.target.files[0]);
  const dz=q('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');setFile(e.dataTransfer.files[0])};
  for(const id of['dn','q'])q(id).addEventListener('input',e=>{box.querySelector('#v_es_'+id).textContent=e.target.value});
  const setSplit=p=>{split=clamp(p,0,100);inner.style.setProperty('--s',split+'%');line.setAttribute('aria-valuenow',Math.round(split));redraw()};
- const mv=e=>{const r=inner.getBoundingClientRect();setSplit((e.clientX-r.left)/r.width*100)};
+ let mode='c',lastSplit=50;
+ const setMode=m=>{if(!done)return;if(mode=='c')lastSplit=split;mode=m;for(const b of q('mode').children)b.setAttribute('aria-pressed',b.dataset.m==m);
+  line.hidden=m!='c';inner.querySelector('.entag.l').hidden=m=='u';q('tr').hidden=m=='o';
+  inner.querySelector('.entag.l').textContent=m=='o'?'Original':'Before';q('tr').textContent=m=='u'?'Upscaled':'After';setSplit(m=='o'?100:m=='u'?0:lastSplit)};
+ q('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+ const mv=e=>{if(mode!='c')return;const r=inner.getBoundingClientRect();setSplit((e.clientX-r.left)/r.width*100)};
  const Z={s:1,x:0,y:0},ptr=new Map();let pan=null,pin=null;
  const applyZ=()=>{const v=q('view'),W=v.clientWidth,H=v.clientHeight;Z.s=clamp(Z.s,1,Math.max(8,tw/Math.max(W,1)*4));Z.x=clamp(Z.x,W-W*Z.s,0);Z.y=clamp(Z.y,H-H*Z.s,0);
   inner.style.transform=Z.s>1.001?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';inner.style.setProperty('--z',Z.s);zoomed=Z.s>1.01;v.classList.toggle('z',zoomed);q('zoom').textContent=zoomed?'Fit to screen':'View at 100%'};
@@ -2201,7 +2373,7 @@ function view(box){
    const bx=cb.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(origImg,0,0,tw,th);
    if(hasAlpha){const al=bx.getImageData(0,0,tw,th).data;for(let i=3;i<cur.length;i+=4)cur[i]=al[i]}
    ca.getContext('2d').putImageData(new ImageData(cur,tw,th),0,0);
-   done=true;q('tr').hidden=false;q('line').hidden=false;q('dl').disabled=false;setSplit(50);
+   done=true;q('tr').hidden=false;q('line').hidden=false;q('dl').disabled=false;mode='c';lastSplit=50;q('mode').hidden=false;setMode('c');
    q('info').textContent=`${w0}x${h0} → ${tw}x${th} (${(tw/w0).toFixed(2)}x) · ${m.name}`+(R<want?` · limited by ${cap}px cap`:'');
    say('Done in '+fmtT((performance.now()-t0)/1000).replace('about ','')+'. Slide to compare, then download.');setBar(1);
    try{
@@ -2366,7 +2538,14 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
    setTimeout(async()=>{if(sw!='ready'&&await caches.match(url,{ignoreSearch:true})){sw='ready';draw()}else if(sw!='ready'){sw='ready';draw()}},2500)}
   catch(e){console.warn(e);sw='error';draw()}}
  const item=(j,n)=>{const run=j.status=='running',d=new Date(j.t0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),sec=((run?Date.now():(j.t1||j.t0))-j.t0)/1000|0;
-  const outs=(j.outs||[]).map(o=>o.url?`<a class="fl" download="${esc(o.name)}" href="${o.url}">${I.dl}<span>${esc(o.name)}</span><em>${kb(o.size)}</em></a>`:`<div class="fl" style="opacity:.6">${I.dl}<span>${esc(o.name)}</span><em>not kept</em></div>`).join('');
+  const kind=o=>{const x=(o.name.split('.').pop()||'').toLowerCase();return/^(png|jpe?g|webp|gif|avif|bmp|svg|ico)$/.test(x)?'img':/^(mp4|webm|mov|m4v|mkv|ogv)$/.test(x)?'vid':/^(mp3|wav|m4a|aac|ogg|oga|flac|opus)$/.test(x)?'aud':/^(txt|md|json|csv|tsv|xml|srt|vtt|ass|log|ini|yaml|yml|html?|css|js|ts|py|sql)$/.test(x)?'txt':'file'};
+  const pv=(j.status=='done'?(j.outs||[]).filter(o=>o.url):[]).slice(0,6);
+  const prev=pv.length?`<div class="jpv${pv.length==1?' one':''}">${pv.map(o=>{const k=kind(o),a=`data-pv="${o.url}" data-k="${k}" data-n="${esc(o.name)}" data-s="${o.size||0}"`;
+   return k=='img'?`<button type="button" class="pvt" ${a}><img src="${o.url}" alt="${esc(o.name)}" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></button>`
+   :k=='vid'?`<button type="button" class="pvt" ${a}><video src="${o.url}#t=0.1" muted playsinline preload="metadata" onerror="this.parentNode.remove()"></video><i class="pvplay"></i></button>`
+   :k=='aud'?`<button type="button" class="pvt aud" ${a}><i class="pvplay"></i><span>${esc(o.name)}</span></button>`
+   :`<button type="button" class="pvt fil" ${a}><i class="pvext">${esc((o.name.split('.').pop()||'file').slice(0,5).toUpperCase())}</i><span>${esc(o.name)}</span><em>${kb(o.size||0)}</em></button>`}).join('')}</div>`:'';
+  const outs=prev+(j.outs||[]).map(o=>o.url?`<a class="fl" download="${esc(o.name)}" href="${o.url}">${I.dl}<span>${esc(o.name)}</span><em>${kb(o.size)}</em></a>`:`<div class="fl" style="opacity:.6">${I.dl}<span>${esc(o.name)}</span><em>not kept</em></div>`).join('');
   return `<div class="job ${j.status}" data-id="${j.id}" style="--i:${n}"><div class="ji">${esc(ini(j.tool))}</div><div class="jm"><div class="jh"><b>${esc(j.tool)}</b><span class="bd ${j.status}">${lab[j.status]||j.status}</span></div><small>${esc(j.label||'')}</small><small>${d} · ${run?'running for ':'took '}${dur(sec)}</small>${run?'<div class="pb"><i></i></div>':''}${j.err&&j.status=='failed'?`<div class="err">${esc(j.err)}</div>`:''}${outs}<div class="ja">${run?'<button class="dng" data-a="cancel" type="button">Cancel</button>':''}<button ${run?'':'class="dng"'} data-a="del" type="button">Delete</button></div></div></div>`};
  /* ---- AI models on this device: what is downloaded, download all, delete ---- */
  const MM={rows:[],busy:false,prog:{},open:true,ready:false,msg:''};
@@ -2404,34 +2583,52 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   if(!confirm(t.length==1?'Delete '+t[0].name+' from this device? You can download it again later.':'Delete '+t.length+' downloaded AI models from this device?'))return;
   for(const r of t){try{const c=await MDB.open(r.cache);for(const k of r.keys)await c.delete(k)}catch(e){}}
   MM.msg='';await mmScan()}
+ const mmLink=()=>{const R=MM.rows,have=R.filter(r=>r.state=='cached'),bytes=have.reduce((a,r)=>a+r.size,0);
+  return `<button type="button" class="mmlink" data-open="mm"><span class="si">${I.dl}</span><div><b>AI models on this device</b><small>${MM.ready?have.length+' downloaded'+(bytes?' · '+mbs(bytes):'')+(MM.busy?' · downloading…':''):'Checking...'}</small></div><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`};
  const mmHtml=()=>{
-  if(!MM.ready)return `<details class="mm" ${MM.open?'open':''}><summary><b>AI models on this device</b><small>Checking...</small></summary></details>`;
+  if(!MM.ready)return `<div class="mm mmpage"><div class="mmsum">Checking...</div></div>`;
   const R=MM.rows,have=R.filter(r=>r.state=='cached'),can=R.filter(r=>r.dl&&r.state=='none'),bytes=have.reduce((a,r)=>a+r.size,0),canMb=Math.round(can.reduce((a,r)=>a+r.mb,0)),groups=[...new Set(R.map(r=>r.group))];
   const row=r=>{const p=MM.prog[r.id],pct=p?Math.min(99,Math.round(p[0]/p[1]*100)):0,
    badge=r.state=='cached'?`<span class="mmb ok">Downloaded · ${mbs(r.size)}</span>`:r.state=='site'?`<span class="mmb site">On your site (models folder)</span>`:`<span class="mmb no">${p?'Downloading '+pct+'%':'Not downloaded · about '+r.mb+' MB'}</span>`,
    act=r.state=='cached'?`<button type="button" class="mmx dng" data-m="del" data-id="${esc(r.id)}">Delete</button>`:r.state=='site'?'':r.dl?`<button type="button" class="mmx" data-m="get" data-id="${esc(r.id)}" ${MM.busy?'disabled':''}>Download</button>`:`<span class="mmh">Put ${esc(r.file.split('/').pop())} in models/</span>`;
    return `<div class="mmr"><div><b>${esc(r.name)}</b>${badge}${p?`<div class="mmp"><i style="width:${pct}%"></i></div>`:''}</div>${act}</div>`};
-  return `<details class="mm" ${MM.open?'open':''}><summary><b>AI models on this device</b><small>${have.length} downloaded${bytes?' · '+mbs(bytes):''} · ${can.length} not downloaded yet</small></summary>
+  return `<div class="mm mmpage"><div class="mmsum">${have.length} downloaded${bytes?' · '+mbs(bytes):''} · ${can.length} not downloaded yet</div>
    <div class="mmtop"><button type="button" class="mmx" data-m="all" ${!can.length||MM.busy?'disabled':''}>Download all (${can.length}${canMb?' · ~'+canMb+' MB':''})</button><button type="button" class="mmx dng" data-m="delall" ${!have.length||MM.busy?'disabled':''}>Delete all</button>${MM.busy?'<button type="button" class="mmx dng" data-m="cancel">Cancel download</button>':''}</div>
    ${MM.msg?`<div class="err">${esc(MM.msg)}</div>`:''}
    ${groups.map(g=>`<div class="mmg">${esc(g)}</div>${R.filter(r=>r.group==g).map(row).join('')}`).join('')}
-   <small class="mmn">Models download once and are kept on this device. You can cancel a download with the button above or from the Working list below.</small></details>`};
+   <small class="mmn">Models download once and are kept on this device. You can cancel a download with the button above or from the Activity list.</small></div>`};
+ const mw=document.createElement('div');mw.className='actw mmw';mw.hidden=true;mw.setAttribute('role','dialog');mw.setAttribute('aria-label','AI models');
+ mw.innerHTML='<div class="ahead"><button class="ib" id="mmclose" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><div class="at"><h2>AI models</h2><small id="mmsub">Stored on this device</small></div></div><div class="ab" id="mmbody"></div>';
+ document.body.append(mw);const mbody=mw.querySelector('#mmbody');
+ const mmShow=on=>{mw.hidden=!on;if(on){mmScan();draw();if(history.state!=='mm')history.pushState('mm','')}};
+ mw.querySelector('#mmclose').onclick=()=>{mmShow(false);if(history.state==='mm')history.back()};
+ mbody.onclick=e=>{if(e.target.closest('button[data-m]'))body.onclick(e)};
+ /* full-screen preview for finished files */
+ const lb=document.createElement('dialog');lb.className='jlb';document.body.append(lb);
+ lb.onclick=e=>{if(e.target==lb||e.target.closest('.jlbx'))lb.close()};lb.onclose=()=>{lb.innerHTML=''};
+ const openPv=b=>{const u=b.dataset.pv,k=b.dataset.k,n=esc(b.dataset.n||'file');
+  const sz=kb(+b.dataset.s||0),ext=(n.split('.').pop()||'file').slice(0,5).toUpperCase();
+  const card=`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><small>${sz}</small><a class="jlbbig" href="${u}" download="${n}">${I.dl}<span>Download</span></a></div>`;
+  lb.innerHTML=`<div class="jlbbar"><button type="button" class="jlbx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span>${n}<small>${sz}</small></span><a class="jlbdl" href="${u}" download="${n}">${I.dl}<b>Download</b></a></div>
+   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'?`<img src="${u}" alt="">`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
+  if(k=='txt')fetch(u).then(r=>r.text()).then(t=>{const pre=lb.querySelector('.jlbtxt');if(pre)pre.textContent=t.length>300000?t.slice(0,300000)+'\n\n… (showing the first 300,000 characters — download for the full file)':t}).catch(()=>{const x=lb.querySelector('.jlbin');if(x){x.classList.remove('txt');x.innerHTML=card}});
+  lb.showModal()};
  body.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mm'))MM.open=e.target.open},true);
  const draw=()=>{const L=JOBS.list,run=L.filter(j=>j.status=='running').length,done=L.filter(j=>j.status=='done').length,bad=L.filter(j=>/failed|cancelled|interrupted/.test(j.status)).length;
-  cnt.hidden=!run;cnt.textContent=run;paint();if(w.hidden)return;
+  cnt.hidden=!run;cnt.textContent=run;paint();if(!mw.hidden){mbody.innerHTML=mmHtml();$('#mmsub').textContent=MM.busy?'Downloading…':'Stored on this device'}if(w.hidden)return;
   const f=L.filter(j=>tab=='all'||(tab=='run'&&j.status=='running')||(tab=='done'&&j.status=='done')||(tab=='bad'&&/failed|cancelled|interrupted/.test(j.status))),on=online(),si=swInfo[sw];
   sub.textContent=run?`${run} working now`:L.length?`${L.length} in history`:'Nothing yet';
   body.innerHTML=`<div class="sc"><div class="sr" style="--c:${on?'#2fb344':'#f59f00'}"><span class="si">${I.net}</span><div><b>Connection</b><small>${on?'You are online.':'You are offline. Local tools keep working.'}</small></div><span class="st2">${on?'Online':'Offline'}</span></div><div class="sr" style="--c:${si[1]}"><span class="si">${I.bolt}</span><div><b>Offline support</b><small>${si[2]}</small></div><span class="st2">${si[0]}</span></div></div>
-  ${mmHtml()}
+  ${mmLink()}
   <div class="stats"><div><b>${run}</b><span>Running</span></div><div><b>${done}</b><span>Done</span></div><div><b>${bad}</b><span>Issues</span></div></div>
   <div class="tabs">${[['all','All'],['run','Running'],['done','Done'],['bad','Issues']].map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${tab==k}">${n}</button>`).join('')}</div>
   ${f.length?f.map(item).join(''):`<div class="none">${I.em}<b>${L.length?'No jobs in this tab':'No activity yet'}</b><span>${L.length?'Try another tab.':'Your conversions and their progress will appear here.'}</span></div>`}`};
  JOBS.sub(draw);
  const show=on=>{w.hidden=!on;document.body.style.overflow=on?'hidden':'';clearInterval(timer);if(on){mmScan();draw();timer=setInterval(()=>{if(JOBS.list.some(j=>j.status=='running'))draw()},1000);if(history.state!=='act')history.pushState('act','')}};
  $('#hist').onclick=()=>show(true);$('#aclose').onclick=()=>{show(false);if(history.state==='act')history.back()};
- addEventListener('popstate',()=>{if(!w.hidden)show(false)});addEventListener('online',draw);addEventListener('offline',draw);
+ addEventListener('popstate',()=>{if(lb.open){lb.close();return}if(!mw.hidden){mmShow(false);return}if(!w.hidden)show(false)});addEventListener('online',draw);addEventListener('offline',draw);
  $('#aclear').onclick=()=>JOBS.clear();
- body.onclick=e=>{const mm=e.target.closest('button[data-m]');if(mm){const a=mm.dataset.m,r=MM.rows.find(x=>x.id==mm.dataset.id);MM.msg='';if(a=='cancel'){const j=JOBS.list.find(x=>x.status=='running'&&x.tool=='AI models');if(j)JOBS.cancel(j)}else if(a=='get'&&r)mmDownload([r]);else if(a=='del'&&r)mmDelete([r]);else if(a=='all'){const todo=MM.rows.filter(x=>x.dl&&x.state=='none');if(todo.length&&confirm('Download '+todo.length+' AI models (about '+Math.round(todo.reduce((s,x)=>s+x.mb,0))+' MB)? Wi-Fi is best.'))mmDownload(todo)}else if(a=='delall')mmDelete(MM.rows);return}const t=e.target.closest('button[data-t]');if(t){tab=t.dataset.t;return draw()}const b=e.target.closest('button[data-a]');if(!b)return;const j=JOBS.list.find(x=>x.id==b.closest('.job').dataset.id);if(!j)return;b.dataset.a=='cancel'?JOBS.cancel(j):JOBS.remove(j)};
+ body.onclick=e=>{if(e.target.closest('[data-open="mm"]'))return mmShow(true);const pb=e.target.closest('[data-pv]');if(pb)return openPv(pb);const mm=e.target.closest('button[data-m]');if(mm){const a=mm.dataset.m,r=MM.rows.find(x=>x.id==mm.dataset.id);MM.msg='';if(a=='cancel'){const j=JOBS.list.find(x=>x.status=='running'&&x.tool=='AI models');if(j)JOBS.cancel(j)}else if(a=='get'&&r)mmDownload([r]);else if(a=='del'&&r)mmDelete([r]);else if(a=='all'){const todo=MM.rows.filter(x=>x.dl&&x.state=='none');if(todo.length&&confirm('Download '+todo.length+' AI models (about '+Math.round(todo.reduce((s,x)=>s+x.mb,0))+' MB)? Wi-Fi is best.'))mmDownload(todo)}else if(a=='delall')mmDelete(MM.rows);return}const t=e.target.closest('button[data-t]');if(t){tab=t.dataset.t;return draw()}const b=e.target.closest('button[data-a]');if(!b)return;const j=JOBS.list.find(x=>x.id==b.closest('.job').dataset.id);if(!j)return;b.dataset.a=='cancel'?JOBS.cancel(j):JOBS.remove(j)};
  draw();addEventListener('load',()=>setTimeout(boot,3000))})();
 
 /* ================= video or audio chooser ================= */

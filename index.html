@@ -660,7 +660,7 @@ window.MDB={open:async name=>{
 <main class="wrap" id="tool" hidden></main>
 <footer><div class="wrap"><div class="fnote">
 <p>Private by design — your files are processed on your device and never uploaded.</p>
-<p>The video engine is built in. PDF tools, lyric transcription, HEIC, OCR, QR codes, background removal and the AI upscaler load their library — and a model, where needed — the first time you use them.</p>
+<p>The video engine is built in. PDF tools, HEIC, OCR, QR codes, background removal and the AI upscaler load their library — and a model, where needed — the first time you use them.</p>
 </div><div><button class="flink" id="aboutbtn2" type="button">About, copyright &amp; licenses</button></div></div></footer>
 
 <script>
@@ -712,7 +712,7 @@ async function out(blob,name){if(JOBS.dead())return;JOBS.addOut(blob,name);const
 /* Video and audio engine: written in plain browser code (MediaRecorder, canvas, Web Audio). No downloads. */
 const MP4M=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4'],WEBM=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'],M4A=['audio/mp4;codecs=mp4a.40.2','audio/mp4'],WEBA=['audio/webm;codecs=opus','audio/webm'];
 const pick=l=>window.MediaRecorder?l.find(m=>MediaRecorder.isTypeSupported(m)):null;
-async function record(stream,mime,opts,start){const r=new MediaRecorder(stream,{mimeType:mime,...opts}),ch=[];r.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(ok=>r.onstop=ok);r.start(250);await start();r.stop();await done;return new Blob(ch,{type:mime.split(';')[0]})}
+async function record(stream,mime,opts,start){const r=new MediaRecorder(stream,{mimeType:mime,...opts}),ch=[];record.cur=r;r.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(ok=>r.onstop=ok);r.start(250);try{await start()}finally{record.cur=null;if(r.state!='inactive')r.stop()}await done;return new Blob(ch,{type:mime.split(';')[0]})}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function lzw(ix){const o=[];let dict=new Map(),next=258,bits=9,cur=0,nb=0;const emit=c=>{cur|=c<<nb;nb+=bits;while(nb>=8){o.push(cur&255);cur>>=8;nb-=8}};
  emit(256);let pre=ix[0];
@@ -798,7 +798,7 @@ async function aud(file,o,fmt){
   parts.push(e.flush());return new Blob(parts,{type:'audio/mpeg'})}
  const mime=pick(fmt=='m4a'?M4A:WEBA);if(!mime){ac.close();throw new Error(`This browser can't create ${fmt.toUpperCase()} audio. Try WAV or MP3.`)}
  const ab=ac.createBuffer(ch.length,ch[0].length,sr);ch.forEach((c,i)=>ab.copyToChannel(c,i));const src=ac.createBufferSource(),d=ac.createMediaStreamDestination();src.buffer=ab;src.connect(d);await ac.resume();
- const t0=ac.currentTime,blob=await record(d.stream,mime,{audioBitsPerSecond:(parseInt(o.ab)||128)*1000},()=>new Promise(ok=>{src.onended=ok;src.start();const iv=setInterval(()=>{if(src.onended==null)clearInterval(iv);status(Math.min(1,(ac.currentTime-t0)/ab.duration),'Converting in real time. Keep this tab open.')},300)}));
+ const t0=ac.currentTime,blob=await record(d.stream,mime,{audioBitsPerSecond:(parseInt(o.ab)||128)*1000},()=>new Promise(ok=>{const iv=setInterval(()=>status(Math.min(1,(ac.currentTime-t0)/ab.duration),'Converting in real time. Keep this tab open.'),300);src.onended=()=>{clearInterval(iv);ok()};src.start()}));
  ac.close();return blob}
 async function vid(files,o,t){const fmt=o.fmt||t.fmt;
  for(const file of files){status(0,'Converting '+file.name+'...');
@@ -820,300 +820,6 @@ async function img(files,o,t){
   await out(blob,base(file.name)+'.'+(blob.type.split('/')[1]||'png').replace('jpeg','jpg'))}}
 async function b64(files){for(const f of files){const d=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});await out(new Blob([d],{type:'text/plain'}),base(f.name)+'-base64.txt')}}
 
-/* ======================================================================================
-   UPGRADED IMAGE-TO-VECTOR ENGINE  (replaces kmeansColors / autoColors / traceRegion /
-   rdp / roundLoop / old svgTrace internals).  Pure JS, Float32Array, zero dependencies.
-   Pipeline:  [1] OKLab palette + anti-alias unmixing  ->  [2] Scharr structure tensor
-   (lineart ridges + corner anchors) + under-lineart color flood  ->  [3] Felzenszwalb EDT
-   signed distance field + sub-pixel marching squares + cubic Bezier fitting  ->  [4] layer
-   objects { id, hex, pathData } consumed by the unchanged output code (svgTrace below).
-   ====================================================================================== */
-const VE=(()=>{
-const F=Float32Array,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,CJ={j:null},tick=()=>new Promise(r=>setTimeout(r)).then(()=>{if(CJ.j&&CJ.j.status=='cancelled')throw new Error('Cancelled.')});
-const K3=[.25,.5,.25],KG=[.06,.24,.4,.24,.06];
-
-/* ---------- [1] UPGRADED COLOR SEPARATION: sRGB -> OKLab ---------- */
-const LIN=new F(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
-/* Transparent pixels are composited over white so they never fake dark edges. */
-function toOKLab(d,n){const L=new F(n),A=new F(n),B=new F(n),al=new F(n);
- for(let i=0;i<n;i++){const a=d[i*4+3]/255;al[i]=a;
-  const r=LIN[d[i*4]]*a+1-a,g=LIN[d[i*4+1]]*a+1-a,b=LIN[d[i*4+2]]*a+1-a;
-  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
-  L[i]=.2104542553*l+.793617785*m-.0040720468*s;A[i]=1.9779984951*l-2.428592205*m+.4505937099*s;B[i]=.0259040371*l+.7827717662*m-.808675766*s}
- return{L,A,B,al}}
-function fromOKLab(L,a,b){const l=Math.pow(L+.3963377774*a+.2158037573*b,3),m=Math.pow(L-.1055613458*a-.0638541728*b,3),s=Math.pow(L-.0894841775*a-1.291485548*b,3);
- return'#'+[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>{v=clamp(v,0,1);v=v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;return Math.round(v*255).toString(16).padStart(2,'0')}).join('')}
-
-/* OKLab k-means (deterministic farthest-point seeding) + auto-merge + blend-fringe pruning. */
-function buildPalette(K,n,maxK,auto){
- const{L,A,B,al}=K,idx=[];for(let i=0;i<n;i++)if(al[i]>=.5)idx.push(i);
- const lab=new Int16Array(n).fill(-1);
- if(!idx.length)return{cent:[[1,0,0]],lab};
- const step=Math.max(1,Math.floor(idx.length/40000)),S=[];for(let i=0;i<idx.length;i+=step)S.push(idx[i]);
- const d2=(i,c)=>{const x=L[i]-c[0],y=A[i]-c[1],z=B[i]-c[2];return x*x+y*y+z*z};
- const near=(i,cs)=>{let b=0,bd=1e9;for(let c=0;c<cs.length;c++){const v=d2(i,cs[c]);if(v<bd){bd=v;b=c}}return b};
- let mL=0,mA=0,mB=0;for(const i of S){mL+=L[i];mA+=A[i];mB+=B[i]}const mean=[mL/S.length,mA/S.length,mB/S.length];
- let first=S[0],fb=1e9;for(const i of S){const v=d2(i,mean);if(v<fb){fb=v;first=i}}
- let cent=[[L[first],A[first],B[first]]];const md=new F(S.length).fill(1e9),k=Math.min(maxK,S.length);
- while(cent.length<k){const c=cent[cent.length-1];let bi=0,bv=-1;
-  for(let j=0;j<S.length;j++){const v=d2(S[j],c);if(v<md[j])md[j]=v;if(md[j]>bv){bv=md[j];bi=j}}
-  if(bv<1e-6)break;const i=S[bi];cent.push([L[i],A[i],B[i]])}
- for(let it=0;it<10;it++){const sm=cent.map(()=>[0,0,0,0]);
-  for(const i of S){const s=sm[near(i,cent)];s[0]+=L[i];s[1]+=A[i];s[2]+=B[i];s[3]++}
-  cent=cent.map((c,j)=>sm[j][3]?[sm[j][0]/sm[j][3],sm[j][1]/sm[j][3],sm[j][2]/sm[j][3]]:c)}
- const assign=cs=>{const cnt=new Array(cs.length).fill(0);for(const i of idx){const c=near(i,cs);lab[i]=c;cnt[c]++}return cnt};
- let counts=assign(cent);const total=idx.length,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
- /* Fringe pruning: a small cluster lying on the OKLab line between two bigger colors AND whose pixels
-    sit on the boundary of both is just an anti-aliasing blend, not a real color -> drop it (it is
-    resolved later as fractional alpha instead of becoming a muddy gray layer). */
- const onEdge=(j,a,b)=>{let hit=0,tot=0;
-  for(let y=0;y<H_;y++)for(let x=0;x<W_;x++){const i=y*W_+x;if(lab[i]!==j)continue;tot++;let sa=0,sb=0;
-   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W_||yy>=H_)continue;const l=lab[yy*W_+xx];if(l===a)sa=1;if(l===b)sb=1}
-   if(sa&&sb)hit++}
-  return tot&&hit/tot>=.35};
- for(let j=cent.length-1;j>=0&&cent.length>2;j--){if(counts[j]/total>.03)continue;let drop=false;
-  for(let a=0;a<cent.length&&!drop;a++)for(let b=a+1;b<cent.length&&!drop;b++){if(a===j||b===j)continue;
-   const P=cent[j],Pa=cent[a],ab=[cent[b][0]-Pa[0],cent[b][1]-Pa[1],cent[b][2]-Pa[2]],l2=ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2];if(l2<.01)continue;
-   const t=((P[0]-Pa[0])*ab[0]+(P[1]-Pa[1])*ab[1]+(P[2]-Pa[2])*ab[2])/l2;if(t<.12||t>.88)continue;
-   if(Math.hypot(P[0]-Pa[0]-t*ab[0],P[1]-Pa[1]-t*ab[1],P[2]-Pa[2]-t*ab[2])<.03&&onEdge(j,a,b))drop=true}
-  if(drop){cent.splice(j,1);counts=assign(cent)}}
- if(auto){for(let g=0;g<maxK;g++){let bi=-1,bj=-1,bd=1e9;
-   for(let i=0;i<cent.length;i++)for(let j=i+1;j<cent.length;j++){const dd=dist(cent[i],cent[j]),tiny=counts[i]/total<.004||counts[j]/total<.004;
-    if((dd<.035||(tiny&&dd<.09))&&dd<bd){bd=dd;bi=i;bj=j}}
-   if(bi<0)break;const wi=counts[bi],wj=counts[bj],s=wi+wj||1;
-   cent[bi]=[0,1,2].map(q=>(cent[bi][q]*wi+cent[bj][q]*wj)/s);counts[bi]=wi+wj;cent.splice(bj,1);counts.splice(bj,1)}
-  counts=assign(cent)}
- return{cent,lab}}
-let W_=0,H_=0; /* tiny scratch so onEdge can read the grid size */
-
-/* Anti-alias unmixing: a pixel lying on the OKLab segment between two neighbouring palette colors
-   is  alpha*C1 + (1-alpha)*C2.  We keep (labelA, labelB, alphaA) per pixel instead of making a layer. */
-function unmix(lab,K,mask,cent,poor,w,h){const n=w*h,LA=new Int16Array(lab),LB=new Int16Array(n).fill(-1),AL=new F(n).fill(1);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(lab[i]<0||mask[i])continue;
-  /* poorly-fitting (blend) pixels look 2px out and only trust well-fitting neighbours as candidate colors */
-  const R=poor[i]?2:1,c=[];for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const j=yy*w+xx,l=lab[j];if(l>=0&&!poor[j]&&c.indexOf(l)<0)c.push(l)}
-  if(c.length<2&&!(poor[i]&&c.length===1))continue;
-  let best=1e9,bA=-1,bB=-1,bt=0;
-  for(let a=0;a<c.length;a++)for(let b=a+1;b<c.length;b++){const CA=cent[c[a]],CB=cent[c[b]],ab=[CB[0]-CA[0],CB[1]-CA[1],CB[2]-CA[2]],l2=ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2];if(l2<.0036)continue;
-   const p=[K.L[i]-CA[0],K.A[i]-CA[1],K.B[i]-CA[2]],t=clamp((p[0]*ab[0]+p[1]*ab[1]+p[2]*ab[2])/l2,0,1),res=Math.hypot(p[0]-t*ab[0],p[1]-t*ab[1],p[2]-t*ab[2]);
-   if(res<best){best=res;bA=c[a];bB=c[b];bt=t}}
-  if(best<.035&&bt>.04&&bt<.96){LA[i]=bA;LB[i]=bB;AL[i]=1-bt}
-  else{ /* 3-color junction pixel: snap to the nearest color actually present around it (never a far-away palette color) */
-   let bl=lab[i],bd=1e9;for(const l of c){const C=cent[l],dd=(K.L[i]-C[0])**2+(K.A[i]-C[1])**2+(K.B[i]-C[2])**2;if(dd<bd){bd=dd;bl=l}}LA[i]=bl}}
- return{LA,LB,AL}}
-
-/* ---------- [2] UPGRADED LINEART + CORNER DETECTION: Scharr 2x2 structure tensor ---------- */
-function blur(src,w,h,k){const r=k.length>>1,t=new F(w*h),o=new F(w*h);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=-r;j<=r;j++)s+=k[j+r]*src[y*w+clamp(x+j,0,w-1)];t[y*w+x]=s}
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=-r;j<=r;j++)s+=k[j+r]*t[clamp(y+j,0,h-1)*w+x];o[y*w+x]=s}
- return o}
-function structure(K,w,h){const n=w*h;let Jxx=new F(n),Jyy=new F(n),Jxy=new F(n);
- for(const P of[K.L,K.A,K.B])for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const g=(dx,dy)=>P[clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1)];
-  const gx=(3*(g(1,-1)-g(-1,-1))+10*(g(1,0)-g(-1,0))+3*(g(1,1)-g(-1,1)))/32,gy=(3*(g(-1,1)-g(-1,-1))+10*(g(0,1)-g(0,-1))+3*(g(1,1)-g(1,-1)))/32,i=y*w+x;
-  Jxx[i]+=gx*gx;Jyy[i]+=gy*gy;Jxy[i]+=gx*gy}
- Jxx=blur(Jxx,w,h,KG);Jyy=blur(Jyy,w,h,KG);Jxy=blur(Jxy,w,h,KG);
- const L1=new F(n),L2=new F(n),TH=new F(n);
- for(let i=0;i<n;i++){const a=Jxx[i],b=Jyy[i],c=Jxy[i],m=(a+b)/2,q=Math.hypot((a-b)/2,c);L1[i]=m+q;L2[i]=Math.max(0,m-q);TH[i]=.5*Math.atan2(2*c,a-b)}
- return{L1,L2,TH}}
-const bil=(P,w,h,x,y)=>{x=clamp(x,0,w-1);y=clamp(y,0,h-1);const x0=x|0,y0=y|0,x1=Math.min(x0+1,w-1),y1=Math.min(y0+1,h-1),fx=x-x0,fy=y-y0;
- return(P[y0*w+x0]*(1-fx)+P[y0*w+x1]*fx)*(1-fy)+(P[y1*w+x0]*(1-fx)+P[y1*w+x1]*fx)*fy};
-/* 1D ridges: lambda1 >> lambda2 (coherence) AND darker than both sides along the gradient axis. */
-function detectLineart(K,T,w,h,sens){const n=w*h,r=clamp(w/110,1.5,4),dMin=lerp(.24,.05,sens),cohMin=lerp(.8,.35,sens);
- let core=new Uint8Array(n),thr=new F(n).fill(-1);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l1=T.L1[i],l2=T.L2[i];if(l1<2e-4||K.al[i]<.5)continue;
-  if((l1-l2)/(l1+l2)<cohMin)continue;
-  const nx=Math.cos(T.TH[i]),ny=Math.sin(T.TH[i]),sur=Math.min(bil(K.L,w,h,x+nx*r,y+ny*r),bil(K.L,w,h,x-nx*r,y-ny*r)),depth=sur-K.L[i];
-  if(depth<dMin)continue;core[i]=1;thr[i]=K.L[i]+depth*.5}
- const keep=new Uint8Array(n);let cnt=0,sL=0,sA=0,sB=0;
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!core[i])continue;let c=0;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)c+=core[(y+dy)*w+x+dx];
-  if(c>=3){keep[i]=1;cnt++;sL+=K.L[i];sA+=K.A[i];sB+=K.B[i]}}
- if(cnt<Math.max(6,n*4e-5))return null;
- /* grow each ridge outward to its half-intensity edge so the mask covers the full stroke width */
- let m=keep;for(let it=0;it<3;it++){const nm=m.slice(),nt=thr.slice();
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(m[i])continue;let best=-1;
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const j=yy*w+xx;if(m[j]&&thr[j]>best)best=thr[j]}
-   if(best>=0&&K.L[i]<=best&&K.al[i]>=.5){nm[i]=1;nt[i]=best}}
-  m=nm;thr=nt}
- return{mask:m,color:[sL/cnt,sA/cnt,sB/cnt]}}
-/* 2D isotropic corners: lambda2 comparable to lambda1 and large; non-max-suppressed, sub-pixel centroid. */
-function findCorners(T,w,h,cs){const n=w*h,s=T.L2.slice().sort(),mx=s[Math.min(n-1,(n*.995)|0)],ratioT=lerp(.55,.12,cs),absT=lerp(.18,.03,cs)*mx;
- const pts=[],grid=new Int32Array(n).fill(-1);
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,v=T.L2[i];if(v<absT||v<ratioT*T.L1[i])continue;
-  let ok=true;for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h||(!dx&&!dy))continue;const u=T.L2[yy*w+xx];if(u>v||(u===v&&(dy<0||(dy===0&&dx<0)))){ok=false;break}}
-  if(!ok)continue;
-  let sx=0,sy=0,sw=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=T.L2[(y+dy)*w+x+dx];sx+=u*(x+dx+.5);sy+=u*(y+dy+.5);sw+=u}
-  grid[i]=pts.length;pts.push([sx/sw,sy/sw])}
- return{pts,grid}}
-
-/* Fast-marching-style color flood: Dijkstra front (8-connected, Euclidean steps) pushes the nearest
-   known color label into the masked lineart pixels, so base layers meet under the outline. */
-function flood(lab,mask,w,h,poor){const n=w*h,D=new F(n).fill(1e9),hd=[],hi=[];let pd=0;
- const push=(d,i)=>{let k=hd.length;hd.push(d);hi.push(i);while(k>0){const p=(k-1)>>1;if(hd[p]<=d)break;hd[k]=hd[p];hi[k]=hi[p];k=p}hd[k]=d;hi[k]=i};
- const pop=()=>{const ri=hi[0];pd=hd[0];const ld=hd.pop(),li=hi.pop(),m=hd.length;if(m){let k=0;for(;;){let c=2*k+1;if(c>=m)break;if(c+1<m&&hd[c+1]<hd[c])c++;if(hd[c]>=ld)break;hd[k]=hd[c];hi[k]=hi[c];k=c}hd[k]=ld;hi[k]=li}return ri};
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i])continue;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const j=yy*w+xx;if(mask[j]||poor[j])continue;const d=dx&&dy?1.4142:1;if(d<D[i]){D[i]=d;lab[i]=lab[j]}}
-  if(D[i]<1e9)push(D[i],i)}
- while(hd.length){const i=pop();if(pd>D[i])continue;const x=i%w,y=(i/w)|0;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h||(!dx&&!dy))continue;const j=yy*w+xx;if(!mask[j])continue;
-   const nd=pd+(dx&&dy?1.4142:1);if(nd<D[j]){D[j]=nd;lab[j]=lab[i];push(nd,j)}}}}
-
-/* ---------- [3] UPGRADED TRACING: Felzenszwalb EDT -> sub-pixel SDF ---------- */
-function edt1(f,n,d,v,z,arg){let k=0;v[0]=0;z[0]=-1e20;z[1]=1e20;
- for(let q=1;q<n;q++){let s;for(;;){const p=v[k];s=((f[q]+q*q)-(f[p]+p*p))/(2*q-2*p);if(s<=z[k])k--;else break}k++;v[k]=q;z[k]=s;z[k+1]=1e20}
- k=0;for(let q=0;q<n;q++){while(z[k+1]<q)k++;d[q]=(q-v[k])*(q-v[k])+f[v[k]];arg[q]=v[k]}}
-/* 2D squared EDT that also carries, from the nearest seed, a per-seed sub-pixel offset plane `off`. */
-function edt2(g,off,w,h){const m=Math.max(w,h),f=new Float64Array(m),d=new Float64Array(m),v=new Int32Array(m),z=new Float64Array(m+2),ar=new Int32Array(m),o1=new F(w*h);
- for(let x=0;x<w;x++){for(let y=0;y<h;y++)f[y]=g[y*w+x];edt1(f,h,d,v,z,ar);for(let y=0;y<h;y++){g[y*w+x]=d[y];o1[y*w+x]=off[ar[y]*w+x]}}
- for(let y=0;y<h;y++){for(let x=0;x<w;x++)f[x]=g[y*w+x];edt1(f,w,d,v,z,ar);for(let x=0;x<w;x++){g[y*w+x]=d[x];off[y*w+x]=o1[y*w+ar[x]]}}}
-/* field = per-layer coverage in [0,1] (fractional on anti-aliased edges). Positive = inside.
-   Seeds = edge pixels (fractional coverage, or hard 0/1 boundary). Each seed's own signed distance to the
-   true edge is  coverage-0.5  (sub-pixel); every other pixel = that offset +/- Euclidean distance to the seed. */
-function makeSDF(fld,w,h){const n=w*h,g=new F(n),off=new F(n),INF=1e7;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,c=fld[i];g[i]=INF;
-  if(c>.02&&c<.98){g[i]=0;off[i]=c-.5;continue}
-  const ins=c>=.5;let edge=false;
-  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const e=fld[yy*w+xx];if(e>.02&&e<.98)continue;if((e>=.5)!==ins)edge=true}
-  if(edge){g[i]=0;off[i]=ins?.5:-.5}}
- edt2(g,off,w,h);
- const s=new F(n);for(let i=0;i<n;i++){const D=Math.sqrt(g[i]),sg=fld[i]>=.5?1:-1;s[i]=g[i]>=INF?sg*D:off[i]+sg*D}
- return blur(blur(s,w,h,K3),w,h,K3)}
-/* Sub-pixel marching squares on the 0.0 level; grid is padded with outside values so shapes always close. */
-function contours(s,w,h){const W=w+2,H=h+2,P=new F(W*H);
- for(let gy=0;gy<H;gy++)for(let gx=0;gx<W;gx++){const v=s[clamp(gy-1,0,h-1)*w+clamp(gx-1,0,w-1)];P[gy*W+gx]=(gx>0&&gx<W-1&&gy>0&&gy<H-1)?v:-Math.abs(v)}
- const sa=[],sb=[],s0=new Int32Array(2*W*H).fill(-1),s1=new Int32Array(2*W*H).fill(-1);
- const add=(a,b)=>{const k=sa.length;sa.push(a);sb.push(b);for(const e of[a,b]){if(s0[e]<0)s0[e]=k;else s1[e]=k}};
- for(let cy=0;cy<H-1;cy++)for(let cx=0;cx<W-1;cx++){const a=P[cy*W+cx],b=P[cy*W+cx+1],c=P[(cy+1)*W+cx+1],d=P[(cy+1)*W+cx],cs=(a>0?1:0)|(b>0?2:0)|(c>0?4:0)|(d>0?8:0);
-  if(cs===0||cs===15)continue;
-  const T=2*(cy*W+cx),Bt=2*((cy+1)*W+cx),Lf=2*(cy*W+cx)+1,R=2*(cy*W+cx+1)+1,ctr=(a+b+c+d)>0;
-  switch(cs){case 1:add(Lf,T);break;case 2:add(T,R);break;case 3:add(Lf,R);break;case 4:add(R,Bt);break;
-   case 5:if(ctr){add(T,R);add(Lf,Bt)}else{add(Lf,T);add(R,Bt)}break;
-   case 6:add(T,Bt);break;case 7:add(Lf,Bt);break;case 8:add(Lf,Bt);break;case 9:add(T,Bt);break;
-   case 10:if(ctr){add(Lf,T);add(R,Bt)}else{add(T,R);add(Lf,Bt)}break;
-   case 11:add(R,Bt);break;case 12:add(Lf,R);break;case 13:add(T,R);break;case 14:add(Lf,T);break}}
- const pt=id=>{const e=id&1,k=id>>1,gx=k%W,gy=(k/W)|0;
-  if(!e){const v0=P[k],v1=P[k+1];return[gx-1+v0/(v0-v1)+.5,gy-1+.5]}
-  const v0=P[k],v1=P[k+W];return[gx-1+.5,gy-1+v0/(v0-v1)+.5]};
- const used=new Uint8Array(sa.length),loops=[];
- for(let k=0;k<sa.length;k++){if(used[k])continue;used[k]=1;const ids=[sa[k],sb[k]];let last=sb[k],from=k;
-  for(;;){const nn=s0[last]===from?s1[last]:s0[last];if(nn<0||used[nn])break;used[nn]=1;const nx=sa[nn]===last?sb[nn]:sa[nn];if(nx===ids[0])break;ids.push(nx);last=nx;from=nn}
-  if(ids.length>=3)loops.push(ids.map(pt))}
- return loops}
-
-/* ---------- [3b] CURVATURE-AWARE CUBIC BEZIER FITTING (Schneider), corners locked as sharp nodes ---------- */
-const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],add:(a,b)=>[a[0]+b[0],a[1]+b[1]],mul:(a,s)=>[a[0]*s,a[1]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1],len:a=>Math.hypot(a[0],a[1]),norm:a=>{const l=Math.hypot(a[0],a[1])||1;return[a[0]/l,a[1]/l]}};
-const bz=(b,t)=>{const m=1-t,a=m*m*m,c=3*m*m*t,d=3*m*t*t,e=t*t*t;return[a*b[0][0]+c*b[1][0]+d*b[2][0]+e*b[3][0],a*b[0][1]+c*b[1][1]+d*b[2][1]+e*b[3][1]]};
-function bzGen(P,u,t1,t2){const p0=P[0],p3=P[P.length-1];let c00=0,c01=0,c11=0,x0=0,x1=0;
- for(let i=0;i<P.length;i++){const t=u[i],m=1-t,b0=m*m*m,b1=3*m*m*t,b2=3*m*t*t,b3=t*t*t,a1=V.mul(t1,b1),a2=V.mul(t2,b2),
-   tmp=V.sub(P[i],V.add(V.mul(p0,b0+b1),V.mul(p3,b2+b3)));
-  c00+=V.dot(a1,a1);c01+=V.dot(a1,a2);c11+=V.dot(a2,a2);x0+=V.dot(a1,tmp);x1+=V.dot(a2,tmp)}
- const det=c00*c11-c01*c01,sl=V.len(V.sub(p3,p0));let aL=0,aR=0;
- if(Math.abs(det)>1e-12){aL=(x0*c11-x1*c01)/det;aR=(c00*x1-c01*x0)/det}
- if(aL<1e-6*sl||aR<1e-6*sl){aL=aR=sl/3}
- return[p0,V.add(p0,V.mul(t1,aL)),V.add(p3,V.mul(t2,aR)),p3]}
-function bzErr(P,b,u){let mx=0,mi=1;for(let i=1;i<P.length-1;i++){const q=bz(b,u[i]),d=(q[0]-P[i][0])**2+(q[1]-P[i][1])**2;if(d>mx){mx=d;mi=i}}return[Math.sqrt(mx),mi]}
-function reparam(P,b,u){return u.map((t,i)=>{const q=bz(b,t),m=1-t,
-  d1=[3*(m*m*(b[1][0]-b[0][0])+2*m*t*(b[2][0]-b[1][0])+t*t*(b[3][0]-b[2][0])),3*(m*m*(b[1][1]-b[0][1])+2*m*t*(b[2][1]-b[1][1])+t*t*(b[3][1]-b[2][1]))],
-  d2=[6*(m*(b[2][0]-2*b[1][0]+b[0][0])+t*(b[3][0]-2*b[2][0]+b[1][0])),6*(m*(b[2][1]-2*b[1][1]+b[0][1])+t*(b[3][1]-2*b[2][1]+b[1][1]))],
-  dx=q[0]-P[i][0],dy=q[1]-P[i][1],den=d1[0]*d1[0]+d1[1]*d1[1]+dx*d2[0]+dy*d2[1];
-  return Math.abs(den)<1e-12?t:clamp(t-(dx*d1[0]+dy*d1[1])/den,0,1)})}
-/* t1 = unit tangent leaving P[0]; t2 = unit tangent leaving P[last] back into the chain. */
-function fitChain(P,t1,t2,err,out){const n=P.length;
- if(n===2){const d=V.sub(P[1],P[0]);out.push([P[0],V.add(P[0],V.mul(d,1/3)),V.add(P[0],V.mul(d,2/3)),P[1]]);return}
- let split,u,b;
- if(n>3&&V.len(V.sub(P[n-1],P[0]))<1e-3)split=n>>1; /* closed loop with no corner: force a split */
- else{u=[0];for(let i=1;i<n;i++)u.push(u[i-1]+V.len(V.sub(P[i],P[i-1])));const tot=u[n-1]||1;u=u.map(v=>v/tot);
-  b=bzGen(P,u,t1,t2);let[e,mi]=bzErr(P,b,u);
-  for(let it=0;it<5&&e>=err;it++){u=reparam(P,b,u);b=bzGen(P,u,t1,t2);[e,mi]=bzErr(P,b,u)}
-  if(e<err){out.push(b);return}split=mi}
- const tc=V.norm(V.sub(P[split-1],P[split+1]));
- fitChain(P.slice(0,split+1),t1,tc,err,out);fitChain(P.slice(split),V.mul(tc,-1),t2,err,out)}
-const fx=v=>+v.toFixed(2);
-function loopPath(raw,cor,w,h,err){
- let pts=[];for(const p of raw)if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>.02)pts.push(p);
- if(pts.length>2&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<=.02)pts.pop();
- const m=pts.length;if(m<4)return'';
- let ar=0;for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%m];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)/2<1.2)return''; /* drop specks */
- /* corner lock: nearest contour vertex to every structure-tensor anchor (within 1.8px) */
- const dist=new Array(m).fill(1e9);
- for(let i=0;i<m;i++){const x=pts[i][0],y=pts[i][1],cx=Math.floor(x),cy=Math.floor(y);
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const gx=cx+dx,gy=cy+dy;if(gx<0||gy<0||gx>=w||gy>=h)continue;const a=cor.grid[gy*w+gx];if(a<0)continue;
-   const dd=Math.hypot(x-cor.pts[a][0],y-cor.pts[a][1]);if(dd<dist[i])dist[i]=dd}
-  /* fallback only where the tensor is blind: contour clipped by the image border */
-  if(m>=8&&(x<1.5||y<1.5||x>w-1.5||y>h-1.5)){const p=pts[(i-3+m)%m],q=pts[(i+3)%m],v1=V.sub(pts[i],p),v2=V.sub(q,pts[i]),c=V.dot(v1,v2)/((V.len(v1)*V.len(v2))||1);
-   if(c<.5)dist[i]=Math.min(dist[i],(1+c)/2)}}
- const corners=[];for(let i=0;i<m;i++){if(dist[i]>=1.8)continue;let ok=true;
-  for(let k=-5;k<=5&&ok;k++){if(!k)continue;const d=dist[(i+k+m*2)%m];if(d<dist[i]||(d===dist[i]&&k<0))ok=false}
-  if(ok)corners.push(i)}
- /* tip recovery: intersect the two edge lines meeting at a corner so sharp tips are not clipped by the SDF */
- if(m>=12){const np=corners.map(i=>{const a=pts[(i-4+m)%m],b=pts[(i-2+m)%m],c=pts[(i+2)%m],d=pts[(i+4)%m],da=V.sub(b,a),dc=V.sub(d,c),cr=da[0]*dc[1]-da[1]*dc[0];
-   if(Math.abs(cr)<.15*V.len(da)*V.len(dc))return null;
-   const t=((c[0]-a[0])*dc[1]-(c[1]-a[1])*dc[0])/cr,q=[a[0]+da[0]*t,a[1]+da[1]*t];return V.len(V.sub(q,pts[i]))<2?q:null});
-  corners.forEach((i,j)=>{if(np[j])pts[i]=np[j]})}
- const segs=[];
- if(!corners.length){const t=V.norm(V.sub(pts[3%m],pts[(m-3+m)%m])),ch=pts.concat([pts[0]]);fitChain(ch,t,V.mul(t,-1),err,segs)}
- else for(let j=0;j<corners.length;j++){const s=corners[j],e=corners[(j+1)%corners.length],ch=[];
-  for(let i=s;;i=(i+1)%m){ch.push(pts[i]);if(i===e&&ch.length>1)break}
-  const q=Math.min(3,ch.length-1);fitChain(ch,V.norm(V.sub(ch[q],ch[0])),V.norm(V.sub(ch[ch.length-1-q],ch[ch.length-1])),err,segs)}
- let d='M'+fx(segs[0][0][0])+' '+fx(segs[0][0][1]);
- for(const b of segs){const ch=V.sub(b[3],b[0]),L=V.len(ch)||1,dd=p=>Math.abs((p[0]-b[0][0])*ch[1]-(p[1]-b[0][1])*ch[0])/L;
-  d+=(dd(b[1])<.05&&dd(b[2])<.05)?'L'+fx(b[3][0])+' '+fx(b[3][1]):'C'+fx(b[1][0])+' '+fx(b[1][1])+' '+fx(b[2][0])+' '+fx(b[2][1])+' '+fx(b[3][0])+' '+fx(b[3][1])}
- return d+'Z'}
-const tracePath=(fld,w,h,cor)=>contours(makeSDF(fld,w,h),w,h).map(l=>loopPath(l,cor,w,h,.15)).join('');
-
-/* ---------- [4] PIPELINE ENTRY: returns clean layer objects { id, hex, pathData } (bottom -> top) ---------- */
-async function vectorize(rgba,w,h,o,prog){const n=w*h;W_=w;H_=h;prog(.03,'Converting to OKLab...');const K=toOKLab(rgba,n);await tick();
- prog(.08,'Clustering colors (OKLab)...');const pal=buildPalette(K,n,Math.max(2,+o.colors||20),!!o.auto),lab=pal.lab;await tick();
- prog(.2,'Analyzing structure tensor...');const T=structure(K,w,h),sens=clamp((+o.ls||0)/100,0,1);await tick();
- const poor=new Uint8Array(n); /* blend pixels: far from their own palette color (candidates for unmixing) */
- for(let i=0;i<n;i++)if(lab[i]>=0){const C=pal.cent[lab[i]];if((K.L[i]-C[0])**2+(K.A[i]-C[1])**2+(K.B[i]-C[2])**2>.0064)poor[i]=1}
- const line=sens>0?detectLineart(K,T,w,h,sens):null,mask=line?line.mask:new Uint8Array(n);
- if(line){ /* complete junctions/corners the ridge test misses: any palette color that is mostly lineart is lineart */
-  const tot=new Float64Array(pal.cent.length),inm=new Float64Array(pal.cent.length);
-  for(let i=0;i<n;i++)if(lab[i]>=0){tot[lab[i]]++;if(mask[i])inm[lab[i]]++}
-  const full=pal.cent.map((_,c)=>tot[c]>0&&inm[c]/tot[c]>=.6);
-  for(let i=0;i<n;i++)if(lab[i]>=0&&full[lab[i]])mask[i]=1}
- if(line){prog(.3,'Flooding color under lineart...');flood(lab,mask,w,h,poor)}
- prog(.36,'Unmixing anti-aliased edges...');const um=unmix(lab,K,mask,pal.cent,poor,w,h),cor=findCorners(T,w,h,clamp((+o.cs||0)/100,0,1));await tick();
- const nc=pal.cent.length,area=new Float64Array(nc);
- for(let i=0;i<n;i++){if(um.LA[i]>=0)area[um.LA[i]]+=um.AL[i];if(um.LB[i]>=0)area[um.LB[i]]+=1-um.AL[i]}
- const order=[...Array(nc).keys()].sort((a,b)=>area[b]-area[a]); /* biggest color = bottom layer */
- const cum=new F(n),layers=[];
- /* Stacked-union fields: each layer = its own pixels + every layer drawn above it, so adjacent colors
-    overlap instead of abutting (no hairline gaps) and anti-aliased fractions stay consistent. */
- for(let r=nc-1;r>=0;r--){const c=order[r];prog(.4+.55*(nc-1-r)/nc,`Tracing layer ${nc-r} of ${nc}...`);
-  for(let i=0;i<n;i++){if(um.LA[i]===c)cum[i]+=um.AL[i];if(um.LB[i]===c)cum[i]+=1-um.AL[i]}
-  const fld=new F(n);let sum=0;for(let i=0;i<n;i++){fld[i]=Math.min(1,cum[i])*K.al[i];sum+=fld[i]}
-  if(area[c]<1.5||sum<1.5){continue}
-  const d=tracePath(fld,w,h,cor);if(d)layers.push({id:'layer-'+(nc-r),hex:fromOKLab(...pal.cent[c]),pathData:d});await tick()}
- layers.reverse();layers.forEach((l,i)=>l.id='layer-'+(i+1)); /* bottom -> top */
- if(line){prog(.97,'Tracing lineart layer...');const fld=new F(n);
-  /* sub-pixel lineart coverage: how far this pixel's lightness has moved from the fill under it toward the ink */
-  const Ll=line.color[0],dil=new Uint8Array(n);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h)dil[yy*w+xx]=1}}
-  for(let i=0;i<n;i++){if(!dil[i]||K.al[i]<.5){continue}const Lr=lab[i]>=0?pal.cent[lab[i]][0]:1;
-   fld[i]=Lr-Ll>.1?clamp((Lr-K.L[i])/(Lr-Ll),0,1):(mask[i]?1:0);if(mask[i]&&fld[i]<.5)fld[i]=.5}
-  const d=tracePath(fld,w,h,cor);if(d)layers.push({id:'lineart',hex:fromOKLab(...line.color),pathData:d})}
- return{layers,w,h}}
-
-/* Helpers for your Alight Motion exporter (NOT called by the SVG path): #AARRGGBB color and center-origin offset. */
-const toAlightARGB=(hex,a=255)=>'#'+a.toString(16).padStart(2,'0').toUpperCase()+hex.slice(1).toUpperCase();
-const centerOffset=(x,y,w,h)=>[x-w/2,y-h/2];
-return{vectorize,toAlightARGB,centerOffset,CJ}})();
-
-/* [4] OUTPUT: svgTrace keeps the same UI hooks, file loop, status() and out() download as before;
-   only the engine call changed. Layer objects feed the SVG exactly as the old code did. */
-async function svgTrace(files,o){VE.CJ.j=JOBS.cur;
- try{for(const file of files){if(VE.CJ.j&&VE.CJ.j.status=='cancelled')throw new Error('Cancelled.');status(0,'Loading '+file.name+'...');
-  const u=URL.createObjectURL(file),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+file.name));i.src=u});
-  const iw=im.naturalWidth||1,ih=im.naturalHeight||1,w=Math.max(8,Math.round(+(o.detail||220))),h=Math.max(8,Math.round(ih*w/iw));
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
-  const data=x.getImageData(0,0,w,h).data;
-  const res=await VE.vectorize(data,w,h,{colors:o.colors,auto:o.auto,ls:o.ls,cs:o.cs},status);
-  const parts=res.layers.map(l=>`<g id="${l.id}"><path fill-rule="evenodd" fill="${l.hex}" d="${l.pathData}"/></g>`).join('');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${parts}</svg>`;
-  await out(new Blob([svg],{type:'image/svg+xml'}),base(file.name)+'-traced.svg')}}finally{VE.CJ.j=null}}
 
 const parse=(s,n)=>{if(!s||!s.trim())return[...Array(n).keys()];const r=[];s.split(',').forEach(p=>{const [a,b]=p.split('-').map(v=>parseInt(v));if(!a)return;for(let i=a;i<=(b||a);i++)if(i>=1&&i<=n)r.push(i-1)});if(!r.length)throw new Error('No valid pages in that range.');return r};
 /* ---- shared by PDF to Word / PDF to Excel: read a page's words, OCR-ing it on-device if it is a scan ---- */
@@ -1136,11 +842,42 @@ function pdfLines(words){
 const pdfLineText=row=>{let s='',end=null;for(const w of row.items){if(end!=null)s+=(w.x-end)>(w.h||10)*1.2?'    ':' ';s+=w.s;end=w.x+(w.w||w.s.length*6)}return s.trim()};
 async function pdf(files,o,t){const m=t.mode;
  if(m=='docx'){status(0,'Loading document engine...');await load(CDN+'mammoth@1.8.0/mammoth.browser.min.js');
-  if(t.fmt=='pdf'){await load(CDN+'pdf-lib@1.17.1/dist/pdf-lib.min.js');const {PDFDocument,StandardFonts}=PDFLib;
-   for(const f of files){const a=await f.arrayBuffer(),r=await mammoth.extractRawText({arrayBuffer:a}),txt=r.value.replace(/[^\x09\x0A\x0D\x20-\xFF]/g,'?').replace(/\t/g,'    ');
-    const d=await PDFDocument.create(),fn=await d.embedFont(StandardFonts.Helvetica);
-    let pg=d.addPage([595,842]),y=790;const put=l=>{if(y<50){pg=d.addPage([595,842]);y=790}pg.drawText(l,{x:50,y,size:11,font:fn});y-=15};
-    for(const para of txt.split(/\r?\n/)){let line='';for(const w of para.split(' ')){const n2=line?line+' '+w:w;if(fn.widthOfTextAtSize(n2,11)>495){put(line);line=w}else line=n2}put(line);y-=5}
+  if(t.fmt=='pdf'){await load(CDN+'pdf-lib@1.17.1/dist/pdf-lib.min.js');const {PDFDocument,StandardFonts,rgb}=PDFLib;
+   /* Unicode font (Latin, Greek, Cyrillic, Vietnamese...) via fontkit; falls back to Helvetica if it can't be fetched */
+   let fk=null,fbuf=null;status(0,'Loading fonts...');
+   try{await load(CDN+'@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js');fk=window.fontkit;
+    const get=async n=>{for(const u of[CDN.replace(/\/npm\/?$/,'')+'/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-'+n+'.ttf',CDN.replace(/\/npm\/?$/,'')+'/gh/notofonts/notofonts.github.io@main/fonts/NotoSans/hinted/ttf/NotoSans-'+n+'.ttf']){try{const r=await fetch(u);if(r.ok)return await r.arrayBuffer()}catch(e){}}throw new Error('font')};
+    fbuf=[await get('Regular'),await get('Bold')]}catch(e){fk=null;console.warn('Unicode font unavailable, using Helvetica:',e)}
+   for(const f of files){status(.05,'Reading '+f.name+'...');const html=(await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()})).value;
+    const d=await PDFDocument.create();let F,FB,uni=false;
+    if(fk&&fbuf){d.registerFontkit(fk);F=await d.embedFont(fbuf[0],{subset:true});FB=await d.embedFont(fbuf[1],{subset:true});uni=true}
+    else{F=await d.embedFont(StandardFonts.Helvetica);FB=await d.embedFont(StandardFonts.HelveticaBold)}
+    const clean=s=>uni?s.replace(/[\u0000-\u0008\u000B-\u001F]/g,''):s.replace(/[^\x09\x0A\x0D\x20-\xFF]/g,'?'),
+     safeW=(fn,s,z)=>{try{return fn.widthOfTextAtSize(s,z)}catch(e){return s.length*z*.5}};
+    const PW=595,PH=842,M=50,MAXW=PW-2*M;let pg=d.addPage([PW,PH]),y=PH-M;
+    const need=h=>{if(y-h<M){pg=d.addPage([PW,PH]);y=PH-M}};
+    /* collect styled words of an inline element */
+    const runs=(node,b=false,i=false,u=false,out=[])=>{for(const c of node.childNodes){if(c.nodeType==3){for(const w of clean(c.textContent).split(/(\s+)/))if(w)out.push({w,b,u})}
+      else if(c.nodeType==1){const tg=c.tagName;if(tg=='BR')out.push({br:1});else if(tg=='IMG')out.push({img:c.getAttribute('src')});else runs(c,b||tg=='STRONG'||tg=='B',i||tg=='EM'||tg=='I',u||tg=='U'||tg=='A',out)}}return out};
+    const image=async src=>{if(!src||!src.startsWith('data:'))return;try{const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0));
+      const im=/^data:image\/png/.test(src)?await d.embedPng(bytes):/^data:image\/jpe?g/.test(src)?await d.embedJpg(bytes):await (async()=>{const bm=await createImageBitmap(new Blob([bytes])),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);return d.embedJpg(await (await blobOf(c,'image/jpeg',.9)).arrayBuffer())})();
+      let w=im.width*.75,h=im.height*.75;if(w>MAXW){h*=MAXW/w;w=MAXW}if(h>PH-2*M){w*=(PH-2*M)/h;h=PH-2*M}need(h+6);pg.drawImage(im,{x:M,y:y-h,width:w,height:h});y-=h+6}catch(e){console.warn('Skipped an image:',e)}};
+    const para=async(node,size=11,bold=false,indent=0,prefix='',after=6)=>{const lh=size*1.38,list=runs(node,bold);if(prefix)list.unshift({w:prefix,b:bold,pre:1});
+     let line=[],lw=0;const x0=M+indent,W=MAXW-indent;
+     const flush=()=>{while(line.length&&/^\s+$/.test(line[line.length-1].w))lw-=line.pop().ww;need(lh);let x=x0;for(const r of line){const fn=r.b?FB:F;if(!/^\s+$/.test(r.w)){try{pg.drawText(r.w,{x,y:y-size,size,font:fn})}catch(e){pg.drawText(r.w.replace(/[^\x20-\x7E]/g,'?'),{x,y:y-size,size,font:fn})}if(r.u)pg.drawLine({start:{x,y:y-size-1.5},end:{x:x+r.ww,y:y-size-1.5},thickness:.6,color:rgb(0,0,0)})}x+=r.ww}y-=lh;line=[];lw=0};
+     for(const r of list){if(r.br){flush();continue}if(r.img){if(line.length)flush();await image(r.img);continue}
+      if(!line.length&&/^\s+$/.test(r.w))continue;const w=r.w.replace(/\s+/g,' '),ww=safeW(r.b?FB:F,w,size);
+      if(lw+ww>W&&line.length&&!/^\s+$/.test(w))flush();if(!line.length&&w==' ')continue;line.push({...r,w,ww});lw+=ww}
+     if(line.length)flush();y-=after};
+    const HS={H1:20,H2:16,H3:14,H4:12.5,H5:12,H6:11.5};
+    const walk=async(el,indent=0)=>{for(const c of el.children){const tg=c.tagName;
+      if(HS[tg]){y-=4;await para(c,HS[tg],true,indent,'',6)}
+      else if(tg=='UL'||tg=='OL'){let n=1;for(const li of c.children){if(li.tagName!='LI')continue;const sub=[...li.children].filter(x=>x.tagName=='UL'||x.tagName=='OL');sub.forEach(x=>x.remove());
+        await para(li,11,false,indent+14,tg=='OL'?(n++)+'. ':'• ',3);for(const x of sub){const w=document.createElement('div');w.append(x);await walk(w,indent+14)}}y-=4}
+      else if(tg=='TABLE'){for(const tr of c.querySelectorAll('tr')){const cells=[...tr.children].map(td=>td.textContent.trim());const p=document.createElement('p');p.textContent=cells.join('   |   ');await para(p,10,tr.querySelector('th')!=null,indent,'',2)}y-=6}
+      else if(tg=='IMG')await image(c.getAttribute('src'));
+      else await para(c,11,false,indent,'',6)}};
+    const host=document.createElement('div');host.innerHTML=html;await walk(host);
     await out(new Blob([await d.save()],{type:'application/pdf'}),base(f.name)+'.pdf')}
    return}
   for(const f of files){const a=await f.arrayBuffer(),r=t.fmt=='html'?await mammoth.convertToHtml({arrayBuffer:a}):await mammoth.extractRawText({arrayBuffer:a});await out(new Blob([r.value],{type:'text/plain'}),base(f.name)+'.'+(t.fmt=='html'?'html':'txt'))}return}
@@ -1151,7 +888,7 @@ async function pdf(files,o,t){const m=t.mode;
  status(0,'Loading PDF engine...');await load(CDN+'pdf-lib@1.17.1/dist/pdf-lib.min.js');const {PDFDocument,degrees,StandardFonts}=PDFLib;
  const save=async(d,n)=>out(new Blob([await d.save()],{type:'application/pdf'}),n);
  if(m=='img2pdf'){const d=await PDFDocument.create();
-  for(const f of files){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
+  for(const f of files){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(bm,0,0);bm.close&&bm.close();
    const im=await d.embedJpg(await (await blobOf(c,'image/jpeg',.92)).arrayBuffer()),w=bm.width*.75,h=bm.height*.75;d.addPage([w,h]).drawImage(im,{x:0,y:0,width:w,height:h})}
   return save(d,'images.pdf')}
  if(m=='txt2pdf'){const d=await PDFDocument.create(),fn=await d.embedFont(StandardFonts.Helvetica),txt=(await files[0].text()).replace(/[^\x09\x0A\x0D\x20-\xFF]/g,'?').replace(/\t/g,'    ');
@@ -1161,7 +898,8 @@ async function pdf(files,o,t){const m=t.mode;
  if(m=='merge'){const d=await PDFDocument.create();for(const f of files){const s=await PDFDocument.load(await f.arrayBuffer());(await d.copyPages(s,s.getPageIndices())).forEach(p=>d.addPage(p))}return save(d,'merged.pdf')}
  const f=files[0],buf=await f.arrayBuffer();
  if(m=='extract'||m=='rotate'){const d=await PDFDocument.load(buf),idx=parse(o.pr,d.getPageCount());
-  if(m=='extract'){const n=await PDFDocument.create();(await n.copyPages(d,idx)).forEach(p=>n.addPage(p));return save(n,base(f.name)+'-pages.pdf')}
+  if(m=='extract'){if(!idx.length)throw new Error('No valid pages in that range.');if(o.ps=='each'){for(let k=0;k<idx.length;k++){status(k/idx.length,`Page ${idx[k]+1} (${k+1} of ${idx.length})...`);const n=await PDFDocument.create();n.addPage((await n.copyPages(d,[idx[k]]))[0]);await save(n,`${base(f.name)}-page${idx[k]+1}.pdf`)}return}
+   const n=await PDFDocument.create();(await n.copyPages(d,idx)).forEach(p=>n.addPage(p));return save(n,base(f.name)+'-pages.pdf')}
   idx.forEach(i=>{const p=d.getPage(i);p.setRotation(degrees((p.getRotation().angle+ +o.pa)%360))});return save(d,base(f.name)+'-rotated.pdf')}
  await load(CDN+'pdfjs-dist@3.11.174/build/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,idx=parse(o.pr,doc.numPages),sc=+(o.pd||1.5),q=(o.pq||70)/100;
@@ -1204,7 +942,8 @@ async function pdf(files,o,t){const m=t.mode;
   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
   if(n){const im=await n.embedJpg(await (await blobOf(c,'image/jpeg',q)).arrayBuffer()),w=vp.width/sc,h=vp.height/sc;n.addPage([w,h]).drawImage(im,{x:0,y:0,width:w,height:h})}
   else await out(await blobOf(c,'image/jpeg',q),`${base(f.name)}-page${idx[k]+1}.jpg`)}
- if(n)await save(n,base(f.name)+'-compressed.pdf')}
+ if(n){const r=await n.save();if(r.byteLength>=buf.byteLength){status(1,'This PDF is already compact; compressing would make it larger, so the original is kept.');return out(new Blob([buf],{type:'application/pdf'}),base(f.name)+'-compressed.pdf')}
+  await out(new Blob([r],{type:'application/pdf'}),base(f.name)+'-compressed.pdf');status(1,`Reduced from ${(buf.byteLength/1048576).toFixed(2)} MB to ${(r.byteLength/1048576).toFixed(2)} MB.`)}}
 
 /* ================= trim timeline (used by Video to GIF) ================= */
 const f1=s=>(s/60|0)+':'+(s%60).toFixed(1).padStart(4,'0');
@@ -1243,7 +982,7 @@ function trimmer(host,file,onChange){
 
 /* ================= option fields ================= */
 const FD={
- fps:{l:'Frame rate (FPS)',t:'num',ph:'Keep original'},
+ fps:{l:'Frame rate (FPS)',t:'num',ph:'30'},
  q:{l:'Quality',t:'rng',min:16,max:42,v:28,hint:'lower = better'},
  h:{l:'Height',t:'sel',o:[['','Original'],['2160','4K'],['1080','1080p'],['720','720p'],['480','480p'],['360','360p'],['240','240p']]},
  sp:{l:'Speed',t:'sel',v:'1',o:[['0.5','0.5x'],['1','1x'],['1.5','1.5x'],['2','2x'],['4','4x']]},
@@ -1257,12 +996,7 @@ const FD={
  pa:{l:'Rotate by',t:'sel',v:'90',o:[['90','90 degrees'],['180','180 degrees'],['270','270 degrees']]},
  pd:{l:'Render scale',t:'sel',v:'1.5',o:[['1','1x (small)'],['1.5','1.5x'],['2','2x'],['3','3x (sharp)']]},
  pq:{l:'JPG quality',t:'rng',min:30,max:95,v:70},
- colors:{l:'Max colors to try',t:'rng',min:2,max:48,v:20},
- auto:{l:'Auto-detect colors',t:'chk',v:1},
- detail:{l:'Detail (working width, px)',t:'rng',min:60,max:500,v:220},
- /* NEW: sliders for the upgraded engine */
- ls:{l:'Lineart separation sensitivity',t:'rng',min:0,max:100,v:50,hint:'0 = off'},
- cs:{l:'Corner sharpness',t:'rng',min:0,max:100,v:60}
+ ps:{l:'Output',t:'sel',v:'one',o:[['one','Selected pages as one PDF'],['each','Each page as its own PDF']]}
 };
 const VF=['fps','q','h','sp','ss','t','mute'],AF=[['mp3','MP3'],['wav','WAV'],['m4a','M4A (AAC)'],['webm','WebM Opus']],IF=[['png','PNG'],['jpg','JPG'],['webp','WebP'],['avif','AVIF']];
 
@@ -1295,7 +1029,7 @@ const lines=(s,f)=>s.split('\n').filter(l=>l.trim()).map(f).join('\n');
 /* ================= tool registry ================= */
 const T=[];
 const add=(o)=>T.push(o);
-const media=(id,n,d,b,x)=>add({id,c:'media',n,d,b,k:'file',run:vid,acc:'video/*,.gif',note:'Video is re-encoded by your browser in real time, so a 1 minute clip takes about 1 minute. Keep this tab open.',...x});
+const media=(id,n,d,b,x)=>add({id,c:'media',n,d,b,k:'file',run:vid,acc:'video/*',note:'Video is re-encoded by your browser in real time, so a 1 minute clip takes about 1 minute. Keep this tab open.',...x});
 media('video-to-mp4','Video to MP4','Convert any video to MP4 (H.264).','MP4',{fmt:'mp4',f:VF});
 media('video-to-webm','Video to WebM','Web-friendly WebM video.','WEBM',{fmt:'webm',f:VF});
 media('video-to-gif','Video to GIF','Turn a clip into an animated GIF.','GIF',{fmt:'gif',f:['fps','h','sp','ss','t'],df:{fps:12,h:'360'},trim:true,main:['fps','h','sp']});
@@ -1500,7 +1234,7 @@ async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='isnet'?
 Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['clean','Clean edges (phone friendly)'],['isnet','High (IS-Net, clean edges)'],['high','High (BiRefNet 512)'],['high2','High (most detail)']],desc:{isnet:'IS-Net: 1024 px with edge cleanup, downloads once (about 91 MB)',clean:'BiRefNet Lite 512 plus edge cleanup at your photo\u2019s full size. Light enough for phones',low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'Finest detail, 1024 px input. Downloads once (90 to 125 MB). Phones that cannot run it drop to 768 or 512 px'}}});
 add({id:'heic-to-jpg',c:'image',n:'HEIC to JPG',d:'iPhone photos (HEIC) to JPG, PNG or WebP. Many files at once, no limits.',b:'HEIC',k:'file',run:heic,acc:'.heic,.heif,image/heic,image/heif,image/*',fmt:'jpg',fmts:[['jpg','JPG'],['png','PNG'],['webp','WebP']],f:['fmt','iq','w']});
 add({id:'compress-image',c:'image',n:'Compress image',d:'Shrink JPG, PNG or WebP photos, or hit a target size like 200 KB.',b:'TINY',k:'file',run:squeeze,acc:'image/*',fmt:'webp',fmts:[['webp','WebP (smallest)'],['jpg','JPG']],f:['kb','fmt','iq','w'],df:{iq:75},main:['kb','fmt']});
-add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has two BiRefNet Lite options that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
+add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has four options (IS-Net and three BiRefNet Lite builds) that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
 add({id:'image-to-text',c:'image',n:'Image to text (OCR)',d:'Read the text from a photo or screenshot. 14 languages.',b:'OCR',k:'file',run:ocr,acc:'image/*',f:['olang'],note:'The first run downloads the language data. Straight, sharp photos give the best result.'});
 add({id:'qr-code-generator',c:'image',n:'QR code generator',d:'Links, text or Wi-Fi to a QR code. PNG and SVG, custom colours, no expiry.',b:'QR',k:'qr'});
 /* ---- QR code reader: from a photo or live camera. Uses the browser BarcodeDetector, falls back to jsQR ---- */
@@ -1533,7 +1267,7 @@ const WK={
 'password-generator':b=>wkForm(b,[['n','Length','number',16],['c','How many','number',1],['u','Uppercase','checkbox',1],['l','Lowercase','checkbox',1],['d','Numbers','checkbox',1],['s','Symbols','checkbox',1]],v=>{const cs=(v.u?'ABCDEFGHJKLMNPQRSTUVWXYZ':'')+(v.l?'abcdefghijkmnopqrstuvwxyz':'')+(v.d?'23456789':'')+(v.s?'!@#$%^&*()-_=+[]{};:,.?':'');if(!cs)throw new Error('Pick at least one character type.');const n=Math.min(128,Math.max(4,+v.n||16)),r=[];for(let k=0;k<Math.min(20,Math.max(1,+v.c||1));k++){const a=new Uint32Array(n);crypto.getRandomValues(a);r.push([...a].map(x=>cs[x%cs.length]).join(''))}return r.join('\n')},'Generate new'),
 'percentage-calculator':b=>wkForm(b,[['a','X','number',20],['y','Y','number',150]],v=>{const a=+v.a,y=+v.y;return `${nf(a)}% of ${nf(y)} = ${nf(a/100*y,4)}\n${nf(a)} is ${y?nf(a/y*100,4):'-'}% of ${nf(y)}\nChange from ${nf(a)} to ${nf(y)}: ${a?nf((y-a)/Math.abs(a)*100,4):'-'}%`}),
 'sales-tax-discount':b=>wkForm(b,[['a','Amount','number',100],['t','Tax / VAT %','number',12],['d','Discount %','number',0]],v=>{const a=+v.a,t=+v.t,d=+v.d,ds=a*(1-d/100),tx=ds*t/100;return `After discount: ${nf(ds)}\nTax: ${nf(tx)}\nTotal with tax: ${nf(ds+tx)}\n\nIf ${nf(a)} already includes ${nf(t)}% tax:\nPrice before tax: ${nf(a/(1+t/100))}\nTax inside: ${nf(a-a/(1+t/100))}`}),
-'workdays-calculator':b=>wkForm(b,[['s','Start date','date',td()],['e','End date','date',td(14)]],v=>{let a=new Date(v.s+'T00:00'),z=new Date(v.e+'T00:00');if(isNaN(a)||isNaN(z))throw new Error('Pick both dates.');if(a>z)[a,z]=[z,a];const days=Math.round((z-a)/864e5)+1;if(days>36600)throw new Error('Range too long.');let w=0;for(let i=0;i<days;i++){const g=new Date(+a+i*864e5).getDay();if(g&&g<6)w++}return `Working days (Mon-Fri, both dates included): ${w}\nWeekend days: ${days-w}\nCalendar days: ${days}\nWeeks: ${nf(days/7,1)}\n\nPublic holidays are not subtracted.`}),
+'workdays-calculator':b=>wkForm(b,[['s','Start date','date',td()],['e','End date','date',td(14)]],v=>{let a=new Date(v.s+'T00:00'),z=new Date(v.e+'T00:00');if(isNaN(a)||isNaN(z))throw new Error('Pick both dates.');if(a>z)[a,z]=[z,a];const days=Math.round((Date.UTC(z.getFullYear(),z.getMonth(),z.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5)+1;if(days>36600)throw new Error('Range too long.');let w=0;for(let i=0;i<days;i++){const g=new Date(a.getFullYear(),a.getMonth(),a.getDate()+i).getDay();if(g&&g<6)w++}return `Working days (Mon-Fri, both dates included): ${w}\nWeekend days: ${days-w}\nCalendar days: ${days}\nWeeks: ${nf(days/7,1)}\n\nPublic holidays are not subtracted.`}),
 'time-zone-planner':b=>wkForm(b,[['t','Your date and time','datetime-local',td()+'T09:00']],v=>{const d=new Date(v.t);if(isNaN(d))throw new Error('Pick a date and time.');const Z=['UTC','Asia/Manila','Asia/Singapore','Asia/Tokyo','Asia/Dubai','Asia/Kolkata','Europe/London','Europe/Berlin','America/New_York','America/Chicago','America/Los_Angeles','Australia/Sydney'];return 'Working hours (9-18) are marked with *\n\n'+Z.map(z=>{const f=new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d),h=+new Intl.DateTimeFormat('en',{timeZone:z,hour:'numeric',hourCycle:'h23'}).format(d);return (h>=9&&h<18?'* ':'  ')+z.replace('_',' ')+': '+f}).join('\n')}),
 'hourly-pay-calculator':b=>wkForm(b,[['r','Hourly rate','number',10],['h','Hours per week','number',40],['w','Weeks per year','number',52]],v=>{const r=+v.r,h=+v.h,w=+v.w,y=r*h*w;return `Per day (5 days): ${nf(r*h/5)}\nPer week: ${nf(r*h)}\nPer 2 weeks: ${nf(r*h*2)}\nPer month: ${nf(y/12)}\nPer year: ${nf(y)}`}),
 'lorem-ipsum':b=>wkForm(b,[['p','Paragraphs','number',3],['s','Sentences each','number',4]],v=>{const W='lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat'.split(' '),pick=()=>W[Math.floor(Math.random()*W.length)],sen=()=>{const s=Array.from({length:6+Math.floor(Math.random()*8)},pick).join(' ');return s[0].toUpperCase()+s.slice(1)+'.'};return Array.from({length:Math.min(20,Math.max(1,+v.p||1))},()=>Array.from({length:Math.min(12,Math.max(1,+v.s||1))},sen).join(' ')).join('\n\n')},'Generate new'),
@@ -1549,7 +1283,7 @@ async function qrView(box){
  <label class="fld"><span>Error correction</span><select id="qe"><option value="L">Low</option><option value="M" selected>Medium</option><option value="Q">Quartile</option><option value="H">High (safe for a logo)</option></select></label>
  <label class="fld"><span>Colour</span><input type="color" id="qf" value="#000000"></label><label class="fld"><span>Background</span><input type="color" id="qb" value="#ffffff"></label></div>
  <button class="btn big" type="button" id="qg">Make QR code</button><div id="st" role="status"></div></div><div id="res"></div>`;
- $('#qw').onclick=()=>{const n=prompt('Wi-Fi name (SSID)');if(n==null)return;const pw=prompt('Password (leave empty for an open network)')||'',e=v=>v.replace(/([\\\\;,:"])/g,'\\\\$1');$('#qt').value=`WIFI:T:${pw?'WPA':'nopass'};S:${e(n)};${pw?'P:'+e(pw)+';':''};`};
+ $('#qw').onclick=()=>{const n=prompt('Wi-Fi name (SSID)');if(n==null)return;const pw=prompt('Password (leave empty for an open network)')||'',e=v=>v.replace(/([\\;,:"])/g,'\\$1');$('#qt').value=`WIFI:T:${pw?'WPA':'nopass'};S:${e(n)};${pw?'P:'+e(pw)+';':''};`};
  $('#qg').onclick=async()=>{const txt=$('#qt').value;if(!txt.trim()){$('#st').innerHTML='<span class="err">Type a link or some text first.</span>';return}
   $('#st').textContent='';try{await JOBS.run('QR code',txt.slice(0,40),async()=>{await load(CDN+'qrcode-generator@1.4.4/qrcode.js');qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
    const qr=qrcode(0,$('#qe').value);qr.addData(txt,'Byte');qr.make();const n=qr.getModuleCount(),B=4,cell=Math.max(1,Math.floor(+$('#qs').value/(n+2*B))),S=cell*(n+2*B),fg=$('#qf').value,bg=$('#qb').value;
@@ -1560,9 +1294,9 @@ async function qrView(box){
   catch(e){$('#st').innerHTML='<span class="err">'+esc(e.message||e)+'</span>'}}}
 const doc=(id,n,d,b,x)=>add({id,c:'pdf',n,d,b,k:'file',run:pdf,acc:'application/pdf',...x});
 doc('merge-pdf','Merge PDF','Combine several PDFs into one.','PDF',{mode:'merge'});
-doc('split-pdf','Split and reorder PDF','Extract or reorder pages, e.g. 3,1,2.','PDF',{mode:'extract',f:['pr'],multi:false});
+doc('split-pdf','Split and reorder PDF','Extract, reorder or split pages, e.g. 3,1,2.','PDF',{mode:'extract',f:['pr','ps'],multi:false,note:'Leave Pages empty and pick "Each page as its own PDF" to split the whole file.'});
 doc('rotate-pdf','Rotate PDF','Rotate all or selected pages.','PDF',{mode:'rotate',f:['pr','pa'],multi:false});
-doc('compress-pdf','Compress PDF','Reduce file size by recompressing pages.','PDF',{mode:'compress',f:['pd','pq'],multi:false});
+doc('compress-pdf','Compress PDF','Reduce file size by recompressing pages.','PDF',{mode:'compress',f:['pd','pq'],multi:false,note:'Each page is turned into a JPEG image, so text in the result can no longer be selected or searched. Best for scans and image-heavy PDFs; if the result would be larger, you get the original back.'});
 doc('pdf-to-jpg','PDF to JPG','Export each page as an image.','JPG',{mode:'pdf2img',f:['pr','pd','pq'],multi:false});
 doc('pdf-to-text','PDF to text','Extract the text from a PDF.','TXT',{mode:'pdf2txt',f:['pr'],multi:false});
 doc('pdf-to-word','PDF to Word','Editable .docx from any PDF, including scanned pages (automatic on-device OCR).','DOCX',{mode:'pdf2docx',f:['pr','olang'],multi:false,note:'Scanned pages are read automatically with on-device OCR \u2014 the first time downloads the language data. Works best on single-column text; complex multi-column layouts may need light cleanup afterwards.'});
@@ -1571,7 +1305,7 @@ doc('images-to-pdf','Images to PDF','One page per image.','PDF',{mode:'img2pdf',
 doc('text-to-pdf','Text to PDF','Turn a .txt file into a PDF.','TXT',{mode:'txt2pdf',acc:'.txt,text/plain',multi:false});
 doc('docx-to-html','Word to HTML','Convert .docx to clean HTML.','DOCX',{mode:'docx',fmt:'html',acc:'.docx'});
 doc('docx-to-text','Word to text','Extract plain text from .docx.','DOCX',{mode:'docx',fmt:'txt',acc:'.docx'});
-doc('word-to-pdf','Word to PDF','Turn a .docx file into a PDF.','PDF',{mode:'docx',fmt:'pdf',acc:'.docx'});
+doc('word-to-pdf','Word to PDF','Turn a .docx file into a PDF.','PDF',{mode:'docx',fmt:'pdf',acc:'.docx',note:'Keeps headings, bold, underline, lists, tables (as text rows) and images. Exact page layout, fonts and colors from Word are not copied.'});
 doc('text-to-word','Text to Word','Turn a .txt file into an editable .docx.','DOCX',{mode:'txt2docx',acc:'.txt,text/plain',multi:false});
 
 const X=(id,c,n,d,b,ph,fn)=>add({id,c,n,d,b,k:'text',ph,fn});
@@ -1579,8 +1313,8 @@ X('svg-to-react','dev','SVG to React','In Figma, right-click a layer, then Copy 
 X('html-to-jsx','dev','HTML to JSX','Make exported HTML valid in React.','JSX','Paste HTML',async s=>jsx(s));
 X('px-to-rem','dev','CSS px to rem','Convert every px value, base 16.','REM','Paste CSS',async s=>s.replace(/(-?\d*\.?\d+)px/g,(_,n)=>+(n/16).toFixed(4)+'rem'));
 X('rem-to-px','dev','CSS rem to px','Convert every rem value, base 16.','PX','Paste CSS',async s=>s.replace(/(-?\d*\.?\d+)rem/g,(_,n)=>+(n*16).toFixed(2)+'px'));
-X('color-converter','dev','Color converter','HEX, RGB and HSL from any CSS color.','HEX','One color per line: #ff8a3d, rgb(...), tomato',async s=>lines(s,l=>{const [r,g,b]=rgbOf(l.trim()),hex='#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),a=r/255,e=g/255,c=b/255,mx=Math.max(a,e,c),mn=Math.min(a,e,c),L=(mx+mn)/2,d=mx-mn;let H=0,S=0;if(d){S=d/(1-Math.abs(2*L-1));H=mx==a?((e-c)/d+6)%6:mx==e?(c-a)/d+2:(a-e)/d+4;H*=60}return `${hex}  |  rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})  |  hsl(${Math.round(H)}, ${Math.round(S*100)}%, ${Math.round(L*100)}%)`}));
-X('css-minify','dev','CSS minifier','Strip comments and whitespace.','CSS','Paste CSS',async s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s+/g,' ').replace(/\s*([{}:;,>])\s*/g,'$1').replace(/;}/g,'}').trim());
+X('color-converter','dev','Color converter','HEX, RGB and HSL from any CSS color.','HEX','One color per line: #ff8a3d, rgb(...), tomato',async s=>lines(s,l=>{l=l.trim();if(!CSS.supports('color',l))return `${l}  |  not a valid CSS color`;const [r,g,b]=rgbOf(l),hex='#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),a=r/255,e=g/255,c=b/255,mx=Math.max(a,e,c),mn=Math.min(a,e,c),L=(mx+mn)/2,d=mx-mn;let H=0,S=0;if(d){S=d/(1-Math.abs(2*L-1));H=mx==a?((e-c)/d+6)%6:mx==e?(c-a)/d+2:(a-e)/d+4;H*=60}return `${hex}  |  rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})  |  hsl(${Math.round(H)}, ${Math.round(S*100)}%, ${Math.round(L*100)}%)`}));
+X('css-minify','dev','CSS minifier','Strip comments and whitespace.','CSS','Paste CSS',async s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s+/g,' ').replace(/\s*([{};,>])\s*/g,'$1').replace(/([{;])([\w-]+)\s*:\s*/g,'$1$2:').replace(/;}/g,'}').trim());
 X('json-to-typescript','dev','JSON to TypeScript','Generate interfaces from JSON.','TS','Paste JSON',async s=>{const o=[];TS(JSON.parse(s),'Root',o);return o.reverse().join('\n\n')});
 X('markdown-to-html','dev','Markdown to HTML','Render Markdown as HTML.','MD','Paste Markdown',async s=>{await load(CDN+'marked@12.0.2/marked.min.js');return marked.parse(s)});
 X('json-formatter','data','JSON formatter','Beautify and validate JSON.','JSON','Paste JSON',async s=>JSON.stringify(JSON.parse(s),null,2));
@@ -1589,7 +1323,7 @@ X('json-to-yaml','data','JSON to YAML','Convert JSON into YAML.','YAML','Paste J
 X('yaml-to-json','data','YAML to JSON','Convert YAML into JSON.','JSON','Paste YAML',async s=>{await load(CDN+'js-yaml@4.1.0/dist/js-yaml.min.js');return JSON.stringify(jsyaml.load(s),null,2)});
 X('csv-to-json','data','CSV to JSON','Rows become objects, header row required.','CSV','Paste CSV',async s=>{const [h,...r]=csvParse(s.trim());return JSON.stringify(r.map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]]))),null,2)});
 X('json-to-csv','data','JSON to CSV','Array of objects to CSV.','CSV','Paste a JSON array',async s=>{const a=JSON.parse(s),k=[...new Set(a.flatMap(Object.keys))],q=v=>`"${String(v??'').replace(/"/g,'""')}"`;return[k.map(q).join(','),...a.map(o=>k.map(c=>q(o[c])).join(','))].join('\n')});
-X('base64-encode','data','Base64 encode','Text to Base64, Unicode safe.','B64','Paste text',async s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))));
+X('base64-encode','data','Base64 encode','Text to Base64, Unicode safe.','B64','Paste text',async s=>{const u=new TextEncoder().encode(s);let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b)});
 X('base64-decode','data','Base64 decode','Base64 back to text.','B64','Paste Base64',async s=>new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0))));
 X('url-encode','data','URL encode','Percent-encode text for URLs.','URL','Paste text',async s=>encodeURIComponent(s));
 X('url-decode','data','URL decode','Decode percent-encoded text.','URL','Paste encoded text',async s=>decodeURIComponent(s));
@@ -1965,7 +1699,7 @@ function view(box){
    stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
    let recorderPaused=false;
    const blob=await record(stream,mime,{videoBitsPerSecond:8e6,audioBitsPerSecond:192000},async()=>{await ac.resume();await m.play();startSound();rec=x;
-    hidden=()=>{if(document.hidden){m.pause();stopSound();recorderPaused=true}else if(recorderPaused){recorderPaused=false;m.play().then(startSound)}};document.addEventListener('visibilitychange',hidden);
+    hidden=()=>{const R=record.cur;if(document.hidden){m.pause();stopSound();if(R&&R.state=='recording')R.pause();recorderPaused=true}else if(recorderPaused){recorderPaused=false;m.play().then(()=>{startSound();if(R&&R.state=='paused')R.resume()})}};document.addEventListener('visibilitychange',hidden);
     await new Promise(ok=>{const t=setInterval(()=>{status(m.currentTime/m.duration||0,`Recording in real time: ${fmt(m.currentTime)} / ${fmt(m.duration)}. Keep this tab on screen.`);if(m.ended||cancel){clearInterval(t);ok()}},200)})});
    if(cancel)status(0,'Recording cancelled.');else{await out(blob,base(file.name)+'-soundwave.'+(mime.startsWith('video/mp4')?'mp4':'webm'));status(1,'Done.')}}
   catch(e){fail(e)}
@@ -2403,13 +2137,13 @@ function view(box){
    let hok=true;try{await getSession(mid,say)}catch(e){if(!m.isHalf)throw e;console.warn('FP16 model failed to load:',e);hok=false}
    if(m.isHalf&&hok&&!(ep=='webgpu'&&await fp16Ok())){hok=false;LOG.w('MODEL','FP16 self-test failed on this GPU; using the full-precision model')}
    if(m.isHalf&&!hok){const bid=mid.replace(/16$/,'');say(m.name+' did not work on this GPU, using the full-precision model.',1);mid=bid;m=MODELS[mid];await getSession(mid,say)}
-   PASSES=passesFor(m,R/fR);gpuChecked=false;
+   gpuChecked=false;
    const[S,OV]=liveTile(m,ep,LG.cap,+q('tile').value),EDGE=Math.max(3,Math.round(OV/4));
    /* The tile grid below always runs over whatever pixel buffer we hand it - a large original is what actually
       drives the long run times (cost scales with area), independent of GPU/CPU. If the person capped the AI
       input size, shrink the source first and scale R up to compensate, so the final output size is unchanged. */
    const inCap=inVal(mid,w0,h0,R,ep),longEdge=Math.max(w0,h0),f=inF(inCap,longEdge);
-   const w1=Math.max(1,Math.round(w0*f)),h1=Math.max(1,Math.round(h0*f)),R2=R/f;
+   const w1=Math.max(1,Math.round(w0*f)),h1=Math.max(1,Math.round(h0*f)),R2=R/f;PASSES=passesFor(m,R2);
    const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(origImg,0,0,w0,h0);
    let srcData;
    if(f<1){say(`Downscaling to ${w1}x${h1} before the AI pass...`);srcData=resample(x0.getImageData(0,0,w0,h0),w1,h1).data}
@@ -2793,13 +2527,23 @@ async function xlfile(files,o,t){const m=t.mode;await load(CDN+'xlsx@0.18.5/dist
    await out(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),base(f.name)+'.xlsx');continue}}}
 const XLM={txt:'text/plain',csv:'text/csv',json:'application/json',html:'text/html',htm:'text/html',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp3:'audio/mpeg',mp4:'video/mp4',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',zip:'application/zip'};
 async function unzip(files){await load(CDN+'fflate@0.8.2/umd/index.js');
- for(const f of files){status(0,'Reading '+f.name+'...');let entries;
-  try{entries=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()))}catch(e){throw new Error(f.name+' is not a valid ZIP file, or uses a format this can\u2019t read.')}
+ const mt=n=>XLM[(n.split('.').pop()||'').toLowerCase()]||'application/octet-stream';
+ for(const f of files){status(0,'Reading '+f.name+'...');let count=0;
+  /* stream the archive so a big ZIP is never held in memory all at once; each file is saved as soon as it is unpacked */
+  try{const uz=new fflate.Unzip(),ready=[],errs=[];uz.register(fflate.UnzipInflate);
+   uz.onfile=e=>{if(e.name.endsWith('/'))return;const parts=[];e.ondata=(err,d,fin)=>{if(err){errs.push(err);return}if(d&&d.length)parts.push(d);if(fin&&parts.length)ready.push([e.name,parts])};e.start()};
+   const rd=f.stream().getReader();let got=0;
+   const flush=async()=>{if(errs.length)throw errs[0];while(ready.length){const [n,p]=ready.shift();count++;status(Math.min(.99,got/f.size),`Extracting ${n} (${count})...`);await out(new Blob(p,{type:mt(n)}),n.split('/').pop())}};
+   for(;;){const {value,done}=await rd.read();if(done){uz.push(new Uint8Array(0),true);await flush();break}got+=value.length;uz.push(value);await flush()}
+  }catch(e){if(count)throw new Error(f.name+' could not be fully extracted ('+count+' files saved): '+(e.message||e));count=-1}
+  if(count>0)continue;
+  /* fallback for archives the streaming reader can't handle (e.g. stored entries with data descriptors) */
+  if(f.size>400*1048576)throw new Error(f.name+' uses a ZIP layout that must be read whole, and it is too large for this device.');
+  let entries;try{entries=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()))}catch(e){throw new Error(f.name+' is not a valid ZIP file, or uses a format this can’t read.')}
   const names=Object.keys(entries).filter(n=>!n.endsWith('/')&&entries[n].length);
   if(!names.length)throw new Error('No files found inside '+f.name+'.');
   for(let i=0;i<names.length;i++){status(i/names.length,`Extracting ${names[i]} (${i+1} of ${names.length})...`);
-   const ext=(names[i].split('.').pop()||'').toLowerCase();
-   await out(new Blob([entries[names[i]]],{type:XLM[ext]||'application/octet-stream'}),names[i].split('/').pop())}}}
+   await out(new Blob([entries[names[i]]],{type:mt(names[i])}),names[i].split('/').pop());entries[names[i]]=null}}}
 const xl=(id,n,d,b,x)=>add({id,c:'files',n,d,b,k:'file',run:xlfile,...x});
 xl('csv-to-excel','CSV to Excel','Turn a .csv file into a real .xlsx workbook.','XLSX',{mode:'csv2xlsx',acc:'.csv,text/csv'});
 xl('excel-to-csv','Excel to CSV','Each sheet in the workbook becomes its own .csv file.','CSV',{mode:'xlsx2csv',acc:'.xlsx,.xls'});

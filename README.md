@@ -1,11 +1,20 @@
 <div align="center">
 
-# Conv;ERT
+<img src="assets/banner.svg" alt="Conv;ERT - Edge Runtime Toolkit" width="100%">
 
-### Edge Runtime Toolkit
+<br>
 
 **Free, private file, unit and code converters. Everything runs in your browser.**
 No uploads. No accounts. No server. One single `index.html`.
+
+<br>
+
+![Single file](https://img.shields.io/badge/single%20file-index.html-ff8a3d?style=for-the-badge&logo=html5&logoColor=white)
+![No server](https://img.shields.io/badge/server-none-2fb344?style=for-the-badge)
+![Private](https://img.shields.io/badge/uploads-zero-0e0f11?style=for-the-badge&logo=lock&logoColor=white)
+![WebGPU](https://img.shields.io/badge/WebGPU-accelerated-7c5cff?style=for-the-badge)
+
+[**Features**](#-features) &nbsp;•&nbsp; [**AI models**](#-ai-models) &nbsp;•&nbsp; [**Usage**](#-usage) &nbsp;•&nbsp; [**Licenses**](#-licenses)
 
 </div>
 
@@ -18,40 +27,39 @@ No uploads. No accounts. No server. One single `index.html`.
 > **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
 
 > [!WARNING]
-> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#licenses).
+> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#-licenses).
 
 ---
 
-## Contents
+## 📑 Contents
 
-- [Features](#features)
-- [AI models](#ai-models)
+- [Features](#-features)
+- [AI models](#-ai-models)
   - [Remove background](#1-remove-background-image)
   - [AI Upscale](#2-ai-upscale)
   - [Video background remove](#3-video-background-remove)
   - [Image to text (OCR)](#4-image-to-text-ocr)
-- [The models folder](#the-models-folder)
-- [Usage](#usage)
-- [Browser and device notes](#browser-and-device-notes)
-- [Libraries](#libraries)
-- [Licenses](#licenses)
+- [The models folder](#-the-models-folder)
+- [Usage](#-usage)
+- [Browser and device notes](#-browser-and-device-notes)
+- [Libraries](#-libraries)
+- [Licenses](#-licenses)
 
 ---
 
-## Features
+## ✨ Features
 
-**Images**
+### 🖼️ Images
 - Image to Base64 and Base64 to Image
 - HEIC to JPG, PNG or WebP
 - Compress image (by quality or a target size in KB)
-- Photo to cinematic
 - Remove background (AI, 4 quality levels)
 - Image to text (OCR, 14 languages)
 - QR code generator (PNG and SVG)
 - QR code reader (from a photo or your camera)
 - AI Upscale (Real-ESRGAN, AnimeVideo v3, PULSE, Rybu, SPAN, Nomos, LSDIR)
 
-**Video and audio**
+### 🎬 Video and audio
 - Video to MP4, WebM and GIF
 - Change FPS and compress video
 - Extract audio and audio converter
@@ -59,20 +67,20 @@ No uploads. No accounts. No server. One single `index.html`.
 - Audio spectrum visualizer
 - Lyrics video maker
 
-**Work and office**
+### 💼 Work and office
 - Password generator, UUID generator
 - Percentage calculator, tax / VAT / discount calculator, hourly pay calculator
 - Working days calculator, time zone planner
 - Regex tester, lorem ipsum generator
 
-**Files and dev**
+### 🗂️ Files and dev
 - Extract ZIP and ZIP maker (big files)
 - SVG to Alight Motion XML
 - Currency converter
 
 ---
 
-## AI models
+## 🤖 AI models
 
 Every AI tool runs on your device with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) or [Transformers.js](https://github.com/huggingface/transformers.js). WebGPU is used when your browser has it, with an automatic fallback to CPU (WASM).
 
@@ -100,7 +108,7 @@ Model files are read from your `models/` folder first. Some models also have a p
 
 The model picker groups models into **Anime & Art** and photo tiers (**Low**, **Medium**, **High**, **Very high**), colour-coded by speed.
 
-**Photo models**
+#### 📷 Photo models
 
 | Model | File in `models/` | Size | Best for | Fallback | Source |
 |---|---|---|---|---|---|
@@ -114,7 +122,7 @@ The model picker groups models into **Anime & Art** and photo tiers (**Low**, **
 | Real-ESRGAN x4plus (FP16) | `realesrgan_x4plus_fp16.onnx` | 33 MB | Max photo detail | No | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
 | Real-ESRGAN x4plus (FP32) | `realesrgan_x4plus.onnx` | 67 MB | Same as FP16, GPU needed | Yes ([tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
 
-**Anime and art models**
+#### 🎨 Anime and art models
 
 | Model | File in `models/` | Size | Speed | Best for | Fallback | Source |
 |---|---|---|---|---|---|---|
@@ -156,7 +164,7 @@ Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data d
 
 ---
 
-## The models folder
+## 📁 The models folder
 
 Put model files in a `models/` folder **next to `index.html`**:
 
@@ -182,7 +190,7 @@ Browser cache names used: `cvert-bg-v1` (background), `cvert-esrgan-v1` (upscale
 
 ---
 
-## Usage
+## 🚀 Usage
 
 No build step.
 
@@ -191,7 +199,7 @@ No build step.
 
 ---
 
-## Browser and device notes
+## 🌐 Browser and device notes
 
 - **Best:** current Chrome or Edge, because WebGPU gives the biggest speedup.
 - **Firefox and Safari:** work, but AI tools may fall back to CPU and run slower.
@@ -199,7 +207,7 @@ No build step.
 
 ---
 
-## Libraries
+## 📚 Libraries
 
 | Library | Used for |
 |---|---|
@@ -220,7 +228,7 @@ No build step.
 
 ---
 
-## Licenses
+## ⚖️ Licenses
 
 | Item | License |
 |---|---|
@@ -242,6 +250,10 @@ Conv;ERT is provided "as is", without warranty of any kind. Third-party librarie
 ---
 
 <div align="center">
+
+<img src="assets/logo.svg" alt="Conv;ERT" width="56">
+
+**Conv;ERT** · Edge Runtime Toolkit
 
 &copy; 2026 mrk
 

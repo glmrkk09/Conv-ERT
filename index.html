@@ -641,6 +641,42 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 .empty{font-family:var(--disp);font-size:14px}
 .fnote{max-width:460px;margin:0 auto;display:grid;gap:10px;text-align:center}
 .fnote p{margin:0}
+
+/* compare handle: drawn outside the zoomed layer so it stays glued to the line */
+.esv{position:relative}
+.esv .enline i:after{display:none!important}
+.enknob{position:absolute;z-index:3;width:40px;height:40px;margin:-20px 0 0 -20px;box-sizing:border-box;border-radius:50%;pointer-events:none;border:2px solid rgba(255,255,255,.92);background:rgba(255,255,255,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill='white' d='M10 7v12L3 13zM16 7v12l7-6z'/%3E%3C/svg%3E") center/22px no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.55)}
+.enknob[hidden]{display:none}
+/* wide (landscape) photos use the full panel width so they are not tiny on a phone */
+.enview.esv.wide{margin-left:-22px;margin-right:-22px;border-radius:0}
+/* Activity viewer: fill the screen width, with before/after compare */
+.jlbin{padding-left:0;padding-right:0}
+.jlbin>img{width:100%;height:auto;max-height:100%}
+.jcmp{position:relative;line-height:0;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize;width:min(100%,calc((100dvh - 190px - env(safe-area-inset-bottom,0px))*var(--r,1)));aspect-ratio:var(--r,1)}
+.jcmp img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
+.jcmp .jb{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
+.jcmp .entag{top:12px;z-index:2}
+.jcmp .jln{position:absolute;top:0;bottom:0;left:var(--s,50%);width:0;z-index:2}
+.jcmp .jln i{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:rgba(255,255,255,.92);box-shadow:0 0 6px rgba(0,0,0,.4)}
+.jcmp .jln i:after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.92);background:rgba(255,255,255,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill='white' d='M10 7v12L3 13zM16 7v12l7-6z'/%3E%3C/svg%3E") center/22px no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.55)}
+.jcmp.only .jln{display:none}
+.jseg{flex:none;margin:0 12px calc(14px + env(safe-area-inset-bottom,0px))}
+.pvcmp{position:absolute;right:8px;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 11px/1.4 Inter,system-ui,sans-serif;font-style:normal;pointer-events:none}
+
+
+/* About sheet: full screen */
+dialog.about{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+dialog.about .ah{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+dialog.about .abody{flex:1;min-height:0;height:auto}
+@media(min-width:640px){dialog.about{margin:0;border-radius:0}dialog.about .abody{padding-left:max(18px,calc(50% - 300px));padding-right:max(18px,calc(50% - 300px))}}
+/* Featured AI tools: slow, endless sideways showcase with soft edge fades */
+.rail.mq{overflow:hidden;scroll-snap-type:none;padding:2px 0 12px;margin:0 -20px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
+.mqt{display:flex;width:max-content;animation:mqmove 48s linear infinite;will-change:transform}
+.mqt .feat{margin-right:14px;scroll-snap-align:none}
+@keyframes mqmove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.mq:active .mqt,.mq:focus-within .mqt{animation-play-state:paused}
+@media(hover:hover){.mq:hover .mqt{animation-play-state:paused}}
+@media(prefers-reduced-motion:reduce){.rail.mq{overflow-x:auto;padding:2px 20px 12px;-webkit-mask-image:none;mask-image:none}.mqt{animation:none}.mqc{display:none}}
 </style>
 <script>
 /* Logcat: captures console output, uncaught errors, failed resource loads and every upscaler step. Ring buffer of 4000 lines. */
@@ -767,19 +803,20 @@ const DB=(()=>{let p;const open=()=>p||(p=new Promise((ok,no)=>{try{const r=inde
  const tx=async(m,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('b',m),r=f(t.objectStore('b'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)).then(()=>true,e=>{LOG.w('JOB','Could not keep output on this device: '+(e&&e.message||e));return false}),get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>{}),keys:()=>tx('readonly',s=>s.getAllKeys()).catch(()=>[])}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-try{(JSON.parse(localStorage.getItem(KEY)||'[]')).forEach(j=>{if(j.status=='running')j.status='interrupted';j.outs=(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k}));list.push(j)})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60).map(j=>({id:j.id,tool:j.tool,label:j.label,status:j.status,t0:j.t0,t1:j.t1,err:j.err,outs:(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k}))}))))}catch(e){}};
+try{(JSON.parse(localStorage.getItem(KEY)||'[]')).forEach(j=>{if(j.status=='running')j.status='interrupted';j.outs=(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k}));j.src=j.src&&j.src.k?{name:j.src.name,size:j.src.size,k:j.src.k}:null;list.push(j)})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list.slice(0,60).map(j=>({id:j.id,tool:j.tool,label:j.label,status:j.status,t0:j.t0,t1:j.t1,err:j.err,outs:(j.outs||[]).map(o=>({name:o.name,size:o.size,k:o.k})),src:j.src&&j.src.k?{name:j.src.name,size:j.src.size,k:j.src.k}:null}))))}catch(e){}};
 const emit=()=>{save();subs.forEach(f=>f())};
 O.sub=f=>subs.add(f);
 /* bring saved outputs back as fresh blob URLs, and drop stored files that no job refers to any more */
-(async()=>{try{const used=new Set();await Promise.all(list.flatMap(j=>(j.outs||[]).filter(o=>o.k).map(async o=>{used.add(o.k);const b=await DB.get(o.k);if(b)o.url=URL.createObjectURL(b)})));
+(async()=>{try{const used=new Set();await Promise.all(list.flatMap(j=>[...(j.outs||[]),...(j.src?[j.src]:[])].filter(o=>o.k).map(async o=>{used.add(o.k);const b=await DB.get(o.k);if(b)o.url=URL.createObjectURL(b)})));
  subs.forEach(f=>f());(await DB.keys()).forEach(k=>{if(!used.has(k)&&!list.some(j=>j.status=='running'&&String(k).startsWith(j.id+'|')))DB.del(k)})}catch(e){}})();
 O.start=(tool,label,onCancel)=>{const j={id:Date.now().toString(36)+(uid++),tool,label,status:'running',t0:Date.now(),outs:[],onCancel};list.unshift(j);O.cur=j;LOG.i('JOB','Started: '+tool+' - '+label);emit();return j};
 O.end=(j,st,err)=>{if(!j||j.status!='running')return;j.status=st;j.t1=Date.now();if(err)j.err=String(err.message||err);LOG[st=='failed'?'e':st=='done'?'i':'w']('JOB',j.tool+' '+st+' after '+((j.t1-j.t0)/1000).toFixed(1)+' s'+(err?': '+String(err.message||err):''));j.onCancel=null;if(O.cur===j)O.cur=null;emit()};
 O.cancel=j=>{if(j.status!='running')return;const f=j.onCancel;j.onCancel=null;j.status='cancelled';j.t1=Date.now();LOG.w('JOB',j.tool+' cancelled by user');emit();try{f&&f()}catch(e){}};
-O.remove=j=>{O.cancel(j);(j.outs||[]).forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)});const i=list.indexOf(j);if(i>=0)list.splice(i,1);if(O.cur===j)O.cur=null;emit()};
-O.clear=()=>{list.filter(j=>j.status!='running').forEach(j=>(j.outs||[]).forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)}));for(let i=list.length;i--;)if(list[i].status!='running')list.splice(i,1);emit()};
+O.remove=j=>{O.cancel(j);[...(j.outs||[]),...(j.src?[j.src]:[])].forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)});const i=list.indexOf(j);if(i>=0)list.splice(i,1);if(O.cur===j)O.cur=null;emit()};
+O.clear=()=>{list.filter(j=>j.status!='running').forEach(j=>[...(j.outs||[]),...(j.src?[j.src]:[])].forEach(o=>{o.url&&URL.revokeObjectURL(o.url);o.k&&DB.del(o.k)}));for(let i=list.length;i--;)if(list[i].status!='running')list.splice(i,1);emit()};
 O.dead=()=>!!(O.cur&&O.cur.status=='cancelled');
+O.addSrc=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;const o={name,size:blob.size,url:URL.createObjectURL(blob),k:j.id+'|src'};j.src=o;DB.put(o.k,blob).then(ok=>{if(!ok){o.k=null;save()}});emit()};
 O.addOut=(blob,name)=>{const j=O.cur;if(!j||j.status!='running')return;const o={name,size:blob.size,url:URL.createObjectURL(blob),k:j.id+'|'+j.outs.length};j.outs.push(o);DB.put(o.k,blob).then(ok=>{if(!ok){o.k=null;save()}});LOG.i('JOB','Output ready: '+name+' ('+(blob.size/1048576).toFixed(2)+' MB)');emit()};
 /* run fn as a tracked job; Cancel frees the screen right away and drops any late result */
 O.run=async(tool,label,fn)=>{let stop;const gate=new Promise((_,no)=>{stop=()=>no(new Error('Cancelled.'))}),j=O.start(tool,label,stop);
@@ -1111,7 +1148,8 @@ function jsx(h){
     start of an expression. Stash them, transform the surrounding markup, then put them
     back wrapped in a template-literal expression so the result actually parses. */
  const scripts=[],styles=[];
- h=h.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi,(_,a,c)=>{styles.push(c);return `<style${a}>@@JSXSTYLE${styles.length-1}@@</style>`});
+ h=h.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi,(_,a,c)=>{styles.push(c);return `<style${a}>@@JSXSTYLE${styles.length-1}@@
+</style>`});
  h=h.replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi,(_,a,c)=>{scripts.push(c);return `<script${a}>@@JSXSCRIPT${scripts.length-1}@@<\/script>`});
  h=h.replace(/\sstyle="([^"]*)"/g,(_,s)=>' style={{'+s.split(';').filter(x=>x.trim()).map(x=>{const i=x.indexOf(':');return camel(x.slice(0,i).trim())+':'+JSON.stringify(x.slice(i+1).trim())}).join(',')+'}}');
  const M={class:'className',for:'htmlFor',tabindex:'tabIndex',readonly:'readOnly',maxlength:'maxLength',colspan:'colSpan',rowspan:'rowSpan',autocomplete:'autoComplete',autofocus:'autoFocus',onclick:'onClick',onchange:'onChange',oninput:'onInput',onsubmit:'onSubmit'};
@@ -1336,45 +1374,6 @@ async function bgRemove(files,o){const q=(o&&o.bgq)||'medium';return q=='isnet'?
 Object.assign(FD,{bgq:{l:'Quality',t:'sel',v:'medium',o:[['low','Low'],['medium','Medium'],['clean','Clean edges (phone friendly)'],['isnet','High (IS-Net, clean edges)'],['high','High (BiRefNet 512)'],['high2','High (most detail)']],desc:{isnet:'IS-Net: 1024 px with edge cleanup, downloads once (about 91 MB)',clean:'BiRefNet Lite 512 plus edge cleanup at your photo\u2019s full size. Light enough for phones',low:'U2-Netp: tiny, about 5 MB',medium:'RMBG-1.4: clean edges, downloads once (about 44 MB)',high:'BiRefNet Lite 512: finer detail, GPU fp16 with CPU fallback',high2:'Finest detail, 1024 px input. Downloads once (90 to 125 MB). Phones that cannot run it drop to 768 or 512 px'}}});
 add({id:'heic-to-jpg',c:'image',n:'HEIC to JPG',d:'iPhone photos (HEIC) to JPG, PNG or WebP. Many files at once, no limits.',b:'HEIC',k:'file',run:heic,acc:'.heic,.heif,image/heic,image/heif,image/*',fmt:'jpg',fmts:[['jpg','JPG'],['png','PNG'],['webp','WebP']],f:['fmt','iq','w']});
 add({id:'compress-image',c:'image',n:'Compress image',d:'Shrink JPG, PNG or WebP photos, or hit a target size like 200 KB.',b:'TINY',k:'file',run:squeeze,acc:'image/*',fmt:'webp',fmts:[['webp','WebP (smallest)'],['jpg','JPG']],f:['kb','fmt','iq','w'],df:{iq:75},main:['kb','fmt']});
-Object.assign(FD,{look:{l:'Look',t:'sel',v:'auto',o:[['auto','Auto (reads the photo)'],['golden','Golden hour'],['dreamy','Dreamy sky'],['forest','Sunlit forest'],['night','Moody night'],['teal','Teal & orange']]},cs:{l:'Strength',t:'rng',min:0,max:100,v:80},flare:{l:'Sun glow & flare',t:'sel',v:'on',o:[['on','On'],['off','Off']]},grain:{l:'Film grain',t:'rng',min:0,max:100,v:20}});
-/* Cinematic grade: sh/hi = shadow/highlight tint, c = contrast, s = saturation, lift = faded blacks, g = glow, fc = flare colour */
-const CINE={golden:{n:'Golden hour',sh:[.02,-.01,-.05],hi:[.10,.04,-.07],c:1.12,s:1.12,lift:.05,g:.55,fc:[255,170,70]},
- dreamy:{n:'Dreamy sky',sh:[-.03,.0,.05],hi:[.06,.03,-.01],c:1.02,s:1.05,lift:.08,g:.45,fc:[255,214,160]},
- forest:{n:'Sunlit forest',sh:[-.02,.02,.0],hi:[.09,.05,-.06],c:1.1,s:.95,lift:.06,g:.5,fc:[255,190,95]},
- night:{n:'Moody night',sh:[-.04,.01,.07],hi:[.08,.03,-.04],c:1.15,s:.9,lift:.07,g:.35,fc:[255,160,90]},
- teal:{n:'Teal & orange',sh:[-.05,.02,.06],hi:[.08,.02,-.06],c:1.14,s:1.08,lift:.04,g:.3,fc:[255,180,110]}};
-function cineRead(im){const S=64,c=document.createElement('canvas');c.width=S;c.height=S;const x=c.getContext('2d');x.drawImage(im,0,0,S,S);const d=x.getImageData(0,0,S,S).data;
- let L=0,warm=0,sky=0,green=0,n=S*S,bx=0,by=0,bw=0;
- for(let i=0,p=0;i<d.length;i+=4,p++){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=.2126*r+.7152*g+.0722*b,y=(p/S|0)/S;L+=l;
-  if(r>g&&g>b&&r-b>.18)warm++;if(b>r+.06&&b>=g&&y<.6)sky++;else if(r>.85&&g>.85&&b>.85&&y<.5)sky+=.5;if(g>r+.03&&g>b+.03)green++;
-  if(l>.82){const w=(l-.82)*10;bx+=(p%S)/S*w;by+=y*w;bw+=w}}
- L/=n;warm/=n;sky/=n;green/=n;const look=L<.27?'night':warm>.3?'golden':sky>.28?'dreamy':green>.25?'forest':'teal';
- return{look,sun:bw>.4?[bx/bw,by/bw]:null}}
-async function cinematic(files,o){for(const f of files){status(0,'Reading '+f.name+'...');const im=await loadImg(f),w=im.naturalWidth,h=im.naturalHeight,a=cineRead(im),
-  key=o.look&&o.look!='auto'?o.look:a.look,P=CINE[key],k=(o.cs===undefined?80:+o.cs)/100,gr=(o.grain===undefined?20:+o.grain)/100*.09;
- status(.3,'Grading as '+P.n+'...');const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0);
- const id=x.getImageData(0,0,w,h),d=id.data;
- for(let i=0;i<d.length;i+=4){let r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;const l0=.2126*r+.7152*g+.0722*b,sw=(1-l0)*(1-l0),hw=l0*l0;
-  let R=r+P.sh[0]*sw+P.hi[0]*hw,G=g+P.sh[1]*sw+P.hi[1]*hw,B=b+P.sh[2]*sw+P.hi[2]*hw;
-  const l=.2126*R+.7152*G+.0722*B;R=l+(R-l)*P.s;G=l+(G-l)*P.s;B=l+(B-l)*P.s;
-  R=.5+(R-.5)*P.c;G=.5+(G-.5)*P.c;B=.5+(B-.5)*P.c;R=P.lift+R*(1-P.lift);G=P.lift+G*(1-P.lift);B=P.lift*1.1+B*(1-P.lift);
-  if(gr){const z=(Math.random()-.5)*gr;R+=z;G+=z;B+=z}
-  d[i]=(r+(R-r)*k)*255;d[i+1]=(g+(G-g)*k)*255;d[i+2]=(b+(B-b)*k)*255}
- x.putImageData(id,0,0);status(.7,'Adding glow...');
- /* Bloom: bright pass on a tiny copy, scaled back up (scaling blurs it) and screened on top */
- const sw2=Math.max(8,w>>4),sh2=Math.max(8,h>>4),s=document.createElement('canvas');s.width=sw2;s.height=sh2;const sx=s.getContext('2d');sx.drawImage(c,0,0,sw2,sh2);
- const sd=sx.getImageData(0,0,sw2,sh2);for(let i=0;i<sd.data.length;i+=4){const l=(sd.data[i]+sd.data[i+1]+sd.data[i+2])/765,m=Math.max(0,(l-.55)/.45);sd.data[i]*=m;sd.data[i+1]*=m*.92;sd.data[i+2]*=m*.8}sx.putImageData(sd,0,0);
- x.save();x.globalCompositeOperation='screen';x.globalAlpha=P.g*k;x.imageSmoothingQuality='high';x.drawImage(s,0,0,w,h);x.restore();
- const M=Math.min(w,h);
- if(o.flare!='off'&&k>0){const [fx,fy]=a.sun?[a.sun[0]*w,a.sun[1]*h]:[w*.78,h*.18],fc=P.fc.join(',');x.save();x.globalCompositeOperation='screen';
-  let gd=x.createRadialGradient(fx,fy,0,fx,fy,M*.9);gd.addColorStop(0,'rgba('+fc+','+(.55*k)+')');gd.addColorStop(.35,'rgba('+fc+','+(.18*k)+')');gd.addColorStop(1,'rgba('+fc+',0)');x.fillStyle=gd;x.fillRect(0,0,w,h);
-  /* faint rainbow halo ring around the light, like a lens flare */
-  const R0=M*.42;gd=x.createRadialGradient(fx,fy,R0*.82,fx,fy,R0*1.18);[[0,'255,60,60'],[.25,'255,200,60'],[.5,'80,255,120'],[.75,'70,140,255'],[1,'180,80,255']].forEach(([p,cl],j)=>gd.addColorStop(p,'rgba('+cl+','+((j==0||j==4)?0:.13*k)+')'));
-  x.fillStyle=gd;x.fillRect(0,0,w,h);x.restore()}
- /* vignette */
- const vg=x.createRadialGradient(w/2,h/2,M*.35,w/2,h/2,Math.hypot(w,h)/2);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,0,'+(.45*k)+')');x.fillStyle=vg;x.fillRect(0,0,w,h);
- await out(await blobOf(c,'image/jpeg',.93),base(f.name)+'-cinematic-'+key+'.jpg')}}
-add({id:'photo-to-cinematic',c:'image',n:'Photo to cinematic',d:'Auto colour grade that reads your photo (sunset, sky, night, forest) and adds glow, sun flare and film grain.',b:'CINE',k:'file',run:cinematic,acc:'image/*',f:['look','cs','flare','grain'],main:['look','cs']});
 add({id:'remove-background',c:'image',n:'Remove background',d:'AI cut-out to a transparent PNG. Runs on your device, nothing is uploaded.',b:'CUT',k:'file',run:bgRemove,acc:'image/*',f:['bgq'],df:{bgq:'medium'},note:'Low reads u2netp.onnx from your models/ folder. Medium downloads RMBG-1.4 once. High has four options (IS-Net and three BiRefNet Lite builds) that also download once and then work from your device&rsquo;s storage. Large photos can take a minute on a phone.'});
 add({id:'image-to-text',c:'image',n:'Image to text (OCR)',d:'Read the text from a photo or screenshot. 14 languages.',b:'OCR',k:'file',run:ocr,acc:'image/*',f:['olang'],note:'The first run downloads the language data. Straight, sharp photos give the best result.'});
 add({id:'qr-code-generator',c:'image',n:'QR code generator',d:'Links, text or Wi-Fi to a QR code. PNG and SVG, custom colours, no expiry.',b:'QR',k:'qr'});
@@ -2198,11 +2197,11 @@ function view(box){
  <div class="row" style="margin-top:12px"><button class="btn big" type="button" id="es_go" disabled>Upscale</button><button class="btn" type="button" id="es_cancel" hidden>Cancel</button></div>
  <div class="esbar" id="es_barw" hidden><i id="es_bar"></i></div>
  <div id="es_st" role="status" style="margin-top:12px;color:var(--mu);font-size:14px"></div>
- <div id="es_work" hidden><div class="enview esv" id="es_view"><div class="eninner" id="es_inner" style="--s:50%"><canvas id="es_v"></canvas><span class="entag l">Before</span><span class="entag r" id="es_tr" hidden>After</span><div class="enline" id="es_line" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></div></div></div>
+ <div id="es_work" hidden><div class="enview esv" id="es_view"><div class="eninner" id="es_inner" style="--s:50%"><canvas id="es_v"></canvas><span class="entag l">Before</span><span class="entag r" id="es_tr" hidden>After</span><div class="enline" id="es_line" tabindex="0" role="slider" aria-label="Before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></div></div><div class="enknob" id="es_knob" hidden></div></div>
  <div class="seg" id="es_mode" hidden style="margin-top:12px"><button type="button" data-m="o" aria-pressed="false">Original</button><button type="button" data-m="c" aria-pressed="true">Compare</button><button type="button" data-m="u" aria-pressed="false">Upscaled</button></div>
  <div class="row" style="margin-top:12px;align-items:center"><span class="vzt" id="es_info"></span><button class="btn" type="button" id="es_zoom" style="margin-left:auto">View at 100%</button></div>
  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn big" type="button" id="es_dl" disabled>Download upscaled</button><a class="btn" id="es_orig" download>Original (untouched)</a></div></div></div>`;
- const q=id=>box.querySelector('#es_'+id),cv=q('v'),cx=cv.getContext('2d'),inner=q('inner'),line=q('line'),
+ const q=id=>box.querySelector('#es_'+id),cv=q('v'),cx=cv.getContext('2d'),inner=q('inner'),line=q('line'),knob=q('knob'),
   say=(t,err,quiet)=>{if(!quiet&&t)LOG.say(err?'E':'I','UI',t);q('st').innerHTML=err?'<span class="err">'+esc(t)+'</span>':esc(t)},
   setBar=p=>{q('barw').hidden=false;q('bar').style.width=clamp(p*100,0,100).toFixed(1)+'%'};
  const cb=document.createElement('canvas'),ca=document.createElement('canvas');
@@ -2263,6 +2262,7 @@ function view(box){
   try{say('Reading image...');if(origUrl)URL.revokeObjectURL(origUrl);origUrl=URL.createObjectURL(f);file=f;q('name').textContent=f.name;
    origImg=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Cannot read '+f.name));i.src=origUrl});
    const iw=origImg.naturalWidth||1024,ih=origImg.naturalHeight||1024;
+   q('view').classList.toggle('wide',iw/ih>1.3);
    done=false;tw=iw;th=ih;cb.width=cv.width=iw;cb.height=cv.height=ih;cb.getContext('2d').drawImage(origImg,0,0,iw,ih);
    q('tr').hidden=true;q('line').hidden=true;q('mode').hidden=true;inner.querySelector('.entag.l').hidden=false;inner.querySelector('.entag.l').textContent='Before';Z.s=1;Z.x=Z.y=0;applyZ();q('dl').disabled=true;q('orig').href=origUrl;q('orig').download=f.name;
    q('work').hidden=false;q('go').disabled=false;q('info').textContent=iw+'x'+ih+' original';redraw();say('');caption()}
@@ -2270,16 +2270,21 @@ function view(box){
  q('file').onchange=e=>setFile(e.target.files[0]);
  const dz=q('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');setFile(e.dataTransfer.files[0])};
  for(const id of['dn','q'])q(id).addEventListener('input',e=>{box.querySelector('#v_es_'+id).textContent=e.target.value});
- const setSplit=p=>{split=clamp(p,0,100);inner.style.setProperty('--s',split+'%');line.setAttribute('aria-valuenow',Math.round(split));redraw()};
+ const setSplit=p=>{split=clamp(p,0,100);inner.style.setProperty('--s',split+'%');line.setAttribute('aria-valuenow',Math.round(split));redraw();placeKnob()};
+ /* the round handle sits OUTSIDE the zoomed layer and is placed in screen pixels, so it can never drift away from the line when zoomed */
+ function placeKnob(){if(!knob)return;const v=q('view'),W=v.clientWidth,H=v.clientHeight,iw=inner.offsetWidth,ih=inner.offsetHeight;
+  const x=Z.x+split/100*iw*Z.s,top=Math.max(0,Z.y),bot=Math.min(H,Z.y+ih*Z.s),y=(top+bot)/2;
+  knob.hidden=!(done&&mode=='c')||!(x>=0&&x<=W)||!(bot>top);if(!knob.hidden){knob.style.left=x+'px';knob.style.top=y+'px'}}
  let mode='c',lastSplit=50;
  const setMode=m=>{if(!done)return;if(mode=='c')lastSplit=split;mode=m;for(const b of q('mode').children)b.setAttribute('aria-pressed',b.dataset.m==m);
   line.hidden=m!='c';inner.querySelector('.entag.l').hidden=m=='u';q('tr').hidden=m=='o';
   inner.querySelector('.entag.l').textContent=m=='o'?'Original':'Before';q('tr').textContent=m=='u'?'Upscaled':'After';setSplit(m=='o'?100:m=='u'?0:lastSplit)};
  q('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+ addEventListener('resize',()=>{if(box.isConnected)placeKnob()});
  const mv=e=>{if(mode!='c')return;const r=inner.getBoundingClientRect();setSplit((e.clientX-r.left)/r.width*100)};
  const Z={s:1,x:0,y:0},ptr=new Map();let pan=null,pin=null;
  const applyZ=()=>{const v=q('view'),W=v.clientWidth,H=v.clientHeight;Z.s=clamp(Z.s,1,Math.max(8,tw/Math.max(W,1)*4));Z.x=clamp(Z.x,W-W*Z.s,0);Z.y=clamp(Z.y,H-H*Z.s,0);
-  inner.style.transform=Z.s>1.001?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';inner.style.setProperty('--z',Z.s);zoomed=Z.s>1.01;v.classList.toggle('z',zoomed);q('zoom').textContent=zoomed?'Fit to screen':'View at 100%'};
+  inner.style.transform=Z.s>1.001?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';inner.style.setProperty('--z',Z.s);zoomed=Z.s>1.01;v.classList.toggle('z',zoomed);q('zoom').textContent=zoomed?'Fit to screen':'View at 100%';placeKnob()};
  const zoomAt=(cx,cy,ns)=>{const r=q('view').getBoundingClientRect(),px=cx-r.left,py=cy-r.top;ns=clamp(ns,1,Math.max(8,tw/Math.max(r.width,1)*4));Z.x=px-(px-Z.x)*ns/Z.s;Z.y=py-(py-Z.y)*ns/Z.s;Z.s=ns;applyZ()};
  const resetZ=()=>{Z.s=1;Z.x=Z.y=0;applyZ()};
  inner.onpointerdown=e=>{if(!tw)return;ptr.set(e.pointerId,[e.clientX,e.clientY]);inner.setPointerCapture(e.pointerId);
@@ -2384,7 +2389,7 @@ function view(box){
    try{
     const webp=q('fmt').value=='webp',type=webp?'image/webp':'image/png',
      blob=await new Promise(res=>{LOG._te=performance.now();ca.toBlob(res,type,+q('q').value/100)});lastBlob=blob;lastKey=type+'|'+q('q').value;LOG.i('EXPORT','Encoded '+type+' ('+(blob?(blob.size/1048576).toFixed(1)+' MB':'failed')+') in '+Math.round(performance.now()-LOG._te)+' ms');
-    if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext)}
+    if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext);JOBS.addSrc(file,file.name)}
    }catch(e){console.warn('Could not attach output to Activity:',e)}
    LOG.i('JOB','Complete in '+Math.round(performance.now()-t0)+' ms'+(LOG.mem()?' | '+LOG.mem():''));JOBS.end(job,'done')}
   catch(e){const cx_=e&&e.message=='Cancelled.';cx_?LOG.w('JOB','Cancelled by user'):LOG.e('JOB','Failed:',e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
@@ -2544,9 +2549,9 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   catch(e){console.warn(e);sw='error';draw()}}
  const item=(j,n)=>{const run=j.status=='running',d=new Date(j.t0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),sec=((run?Date.now():(j.t1||j.t0))-j.t0)/1000|0;
   const kind=o=>{const x=(o.name.split('.').pop()||'').toLowerCase();return/^(png|jpe?g|webp|gif|avif|bmp|svg|ico)$/.test(x)?'img':/^(mp4|webm|mov|m4v|mkv|ogv)$/.test(x)?'vid':/^(mp3|wav|m4a|aac|ogg|oga|flac|opus)$/.test(x)?'aud':/^(txt|md|json|csv|tsv|xml|srt|vtt|ass|log|ini|yaml|yml|html?|css|js|ts|py|sql)$/.test(x)?'txt':'file'};
-  const pv=(j.status=='done'?(j.outs||[]).filter(o=>o.url):[]).slice(0,6);
-  const prev=pv.length?`<div class="jpv${pv.length==1?' one':''}">${pv.map(o=>{const k=kind(o),a=`data-pv="${o.url}" data-k="${k}" data-n="${esc(o.name)}" data-s="${o.size||0}"`;
-   return k=='img'?`<button type="button" class="pvt" ${a}><img src="${o.url}" alt="${esc(o.name)}" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></button>`
+  const pv=(j.status=='done'?(j.outs||[]).filter(o=>o.url):[]).slice(0,6),cs=j.src&&j.src.url?j.src.url:'';
+  const prev=pv.length?`<div class="jpv${pv.length==1?' one':''}">${pv.map(o=>{const k=kind(o),a=`data-pv="${o.url}" data-k="${k}" data-n="${esc(o.name)}" data-s="${o.size||0}"${k=='img'&&cs?` data-src="${cs}"`:''}`;
+   return k=='img'?`<button type="button" class="pvt" ${a}><img src="${o.url}" alt="${esc(o.name)}" loading="lazy" decoding="async" onerror="this.parentNode.remove()">${cs?'<i class="pvcmp">Compare</i>':''}</button>`
    :k=='vid'?`<button type="button" class="pvt" ${a}><video src="${o.url}#t=0.1" muted playsinline preload="metadata" onerror="this.parentNode.remove()"></video><i class="pvplay"></i></button>`
    :k=='aud'?`<button type="button" class="pvt aud" ${a}><i class="pvplay"></i><span>${esc(o.name)}</span></button>`
    :`<button type="button" class="pvt fil" ${a}><i class="pvext">${esc((o.name.split('.').pop()||'file').slice(0,5).toUpperCase())}</i><span>${esc(o.name)}</span><em>${kb(o.size||0)}</em></button>`}).join('')}</div>`:'';
@@ -2611,12 +2616,20 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
  /* full-screen preview for finished files */
  const lb=document.createElement('dialog');lb.className='jlb';document.body.append(lb);
  lb.onclick=e=>{if(e.target==lb||e.target.closest('.jlbx'))lb.close()};lb.onclose=()=>{lb.innerHTML=''};
- const openPv=b=>{const u=b.dataset.pv,k=b.dataset.k,n=esc(b.dataset.n||'file');
+ const openPv=b=>{const u=b.dataset.pv,k=b.dataset.k,n=esc(b.dataset.n||'file'),sr=b.dataset.src||'';
   const sz=kb(+b.dataset.s||0),ext=(n.split('.').pop()||'file').slice(0,5).toUpperCase();
   const card=`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><small>${sz}</small><a class="jlbbig" href="${u}" download="${n}">${I.dl}<span>Download</span></a></div>`;
   lb.innerHTML=`<div class="jlbbar"><button type="button" class="jlbx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span>${n}<small>${sz}</small></span><a class="jlbdl" href="${u}" download="${n}">${I.dl}<b>Download</b></a></div>
-   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'?`<img src="${u}" alt="">`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
+   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'&&sr?`<div class="jcmp" style="--s:50%"><img class="ja" src="${u}" alt=""><img class="jb" src="${sr}" alt=""><span class="entag l">Before</span><span class="entag r">After</span><div class="jln"><i></i></div></div>`:k=='img'?`<img src="${u}" alt="">`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
   if(k=='txt')fetch(u).then(r=>r.text()).then(t=>{const pre=lb.querySelector('.jlbtxt');if(pre)pre.textContent=t.length>300000?t.slice(0,300000)+'\n\n… (showing the first 300,000 characters — download for the full file)':t}).catch(()=>{const x=lb.querySelector('.jlbin');if(x){x.classList.remove('txt');x.innerHTML=card}});
+  if(k=='img'&&sr){const bar=document.createElement('div');bar.className='jseg seg';bar.innerHTML='<button type="button" data-m="o" aria-pressed="false">Original</button><button type="button" data-m="c" aria-pressed="true">Compare</button><button type="button" data-m="u" aria-pressed="false">Upscaled</button>';lb.append(bar);
+   const c=lb.querySelector('.jcmp'),A=c.querySelector('.ja');let last=50,mode='c',dr=false;
+   A.onload=()=>c.style.setProperty('--r',(A.naturalWidth/Math.max(1,A.naturalHeight)).toFixed(4));
+   const set=v=>{v=Math.max(0,Math.min(100,v));c.style.setProperty('--s',v+'%')},mv=e=>{if(mode!='c')return;const r=c.getBoundingClientRect();last=(e.clientX-r.left)/r.width*100;set(last)};
+   c.onpointerdown=e=>{if(mode!='c')return;dr=true;c.setPointerCapture(e.pointerId);mv(e);e.preventDefault()};c.onpointermove=e=>{if(dr)mv(e)};c.onpointerup=c.onpointercancel=()=>{dr=false};
+   bar.onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.m;for(const y of bar.children)y.setAttribute('aria-pressed',y===x);
+    c.classList.toggle('only',mode!='c');c.querySelector('.entag.l').hidden=mode=='u';c.querySelector('.entag.r').hidden=mode=='o';
+    c.querySelector('.entag.l').textContent=mode=='o'?'Original':'Before';c.querySelector('.entag.r').textContent=mode=='u'?'Upscaled':'After';set(mode=='o'?100:mode=='u'?0:last)}}
   lb.showModal()};
  body.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mm'))MM.open=e.target.open},true);
  const draw=()=>{const L=JOBS.list,run=L.filter(j=>j.status=='running').length,done=L.filter(j=>j.status=='done').length,bad=L.filter(j=>/failed|cancelled|interrupted/.test(j.status)).length;
@@ -2840,7 +2853,7 @@ let cat='all';
 function card(t){return `<button class="card" data-id="${t.id}" style="--h:${CATS[t.c][1]}"><i class="ic">${ico(t.id,t.b)}</i><span class="tx"><b>${esc(t.n)}</b><span class="d">${esc(t.d)}</span></span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`}
 const FEAT=['remove-background','video-background-remove','ai-upscale-real-esrgan','image-to-text'];
 function featRow(){const l=FEAT.map(id=>T.find(t=>t.id==id)).filter(Boolean);if(!l.length)return'';
- return `<section class="sec"><h2>Featured AI tools<small>run on your device</small></h2><div class="rail">${l.map(t=>`<button class="card feat" data-id="${t.id}" style="--h:${CATS[t.c][1]}"><i class="ic lg">${ico(t.id,t.b)}</i><b>${esc(t.n)}</b><span class="d">${esc(t.d)}</span></button>`).join('')}</div></section>`}
+ return `<section class="sec"><h2>Featured AI tools<small>run on your device</small></h2><div class="rail mq"><div class="mqt">${(h=>h+h.replace(/<button class="card feat"/g,'<button class="card feat mqc" tabindex="-1" aria-hidden="true"'))(l.map(t=>`<button class="card feat" data-id="${t.id}" style="--h:${CATS[t.c][1]}"><i class="ic lg">${ico(t.id,t.b)}</i><b>${esc(t.n)}</b><span class="d">${esc(t.d)}</span></button>`).join(''))}</div></div></section>`}
 function renderHome(){const q=$('#q').value.trim().toLowerCase();
  $('#chips').innerHTML=[['all','All']].concat(Object.entries(CATS).map(([k,v])=>[k,v[0]])).map(([k,n])=>`<button class="chip" data-c="${k}" aria-pressed="${cat==k}">${n}</button>`).join('');
  const list=T.filter(t=>(cat=='all'||t.c==cat)&&(!q||(t.n+' '+t.d+' '+t.b+' '+CATS[t.c][0]).toLowerCase().includes(q)));

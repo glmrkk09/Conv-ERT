@@ -185,6 +185,9 @@ After
 
 <a href="examples/after-4x_Rybu.png"><img src="examples/after-4x_Rybu.png" width="640" alt="After: 4x Rybu · anime art"></a>
 
+> [!NOTE]
+> **Copyright of the example images.** The example pictures are shown only to demonstrate what the upscaler does. The original artwork and photos, and the upscaled versions made from them, belong to their respective artists, photographers and copyright holders. Conv;ERT does not claim any rights to them. They are not covered by this project's MIT license. If you are the owner of an image and want it credited or removed, please open an issue and it will be taken down.
+
 ### 3. Video background remove
 
 Uses [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), a model built for video with temporal memory, so the cutout doesn't flicker frame to frame.
@@ -248,6 +251,7 @@ Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data d
 | Item | License |
 |---|---|
 | Conv;ERT itself (`index.html`, `sw.js`) | MIT, see [LICENSE](LICENSE) |
+| Example images in `examples/` | Not covered by MIT. Rights belong to the original artists and photographers |
 | U²-Netp | Apache-2.0 |
 | RMBG-1.4 (BRIA AI) | **Non-commercial** |
 | BiRefNet Lite 512 / 2K | Check each model page |

@@ -20,11 +20,14 @@ No uploads. No accounts. No server. One single `index.html`.
 
 ---
 
-> **Important:** **Your files never leave your device.** All conversion and all AI processing happens locally in your browser. Nothing is uploaded to any server.
+> [!IMPORTANT]
+> **Your files never leave your device.** All conversion and all AI processing happens locally in your browser. Nothing is uploaded to any server.
 
-> **Note:** **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
+> [!NOTE]
+> **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
 
-> **Warning:** **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#licenses).
+> [!WARNING]
+> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#licenses).
 
 ---
 
@@ -103,9 +106,11 @@ Every AI tool runs on your device with [ONNX Runtime Web](https://github.com/mic
 - BiRefNet original project: [GitHub: ZhengPeng7/BiRefNet](https://github.com/ZhengPeng7/BiRefNet)
 - BiRefNet 2K uses a 1024×1024 input (512×512 on phones) with ImageNet normalization (mean `[0.485, 0.456, 0.406]`, std `[0.229, 0.224, 0.225]`).
 
-> **Note:** The standard BiRefNet ONNX exports use a deformable-convolution operator that many browsers and phones (CPU/WASM) can't run. When a High model fails, Conv;ERT automatically switches to a web-ready BiRefNet Lite build ([clevr-tools/birefnet-lite-web](https://huggingface.co/clevr-tools/birefnet-lite-web), 768 px on WebGPU, 512 px on CPU and phones).
+> [!NOTE]
+> The standard BiRefNet ONNX exports use a deformable-convolution operator that many browsers and phones (CPU/WASM) can't run. When a High model fails, Conv;ERT automatically switches to a web-ready BiRefNet Lite build ([clevr-tools/birefnet-lite-web](https://huggingface.co/clevr-tools/birefnet-lite-web), 768 px on WebGPU, 512 px on CPU and phones).
 
-> **Note:** Both **High** models give finer edges (hair, fur, glass). **2K** is the most detailed but the heaviest.
+> [!NOTE]
+> Both **High** models give finer edges (hair, fur, glass). **2K** is the most detailed but the heaviest.
 
 ### 2. AI Upscale
 
@@ -138,9 +143,11 @@ The model picker groups models into **Anime & Art** and photo tiers (**Low**, **
 
 Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDIR dataset](https://github.com/ofsoundof/LSDIR), [Phhofm models](https://github.com/Phhofm/models) (Nomos, ClearReality and more), [OpenModelDB](https://openmodeldb.info/).
 
-> **Tip:** **Native 2x.** When you ask for 2x output, the 4x SPAN models (ClearReality, Nomos8k) switch to the native 2x NomosUni model, so no 4x work is computed and thrown away.
+> [!TIP]
+> **Native 2x.** When you ask for 2x output, the 4x SPAN models (ClearReality, Nomos8k) switch to the native 2x NomosUni model, so no 4x work is computed and thrown away.
 
-> **Warning:** **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
+> [!WARNING]
+> **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
 
 <a id="examples"></a>
 
@@ -188,7 +195,8 @@ Uses [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), a m
 | **Medium** | RVM ResNet50 (FP16) | ~51 MB |
 | **High** | RVM ResNet50 (FP16), high detail | ~51 MB |
 
-> **Note:** Transparent export is **WebM with alpha**. Many phone galleries and plain MP4 players show it as black. Open it in an editor or player that supports alpha.
+> [!NOTE]
+> Transparent export is **WebM with alpha**. Many phone galleries and plain MP4 players show it as black. Open it in an editor or player that supports alpha.
 
 ### 4. Image to text (OCR)
 
@@ -250,7 +258,8 @@ Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data d
 | lamejs | **LGPL-3.0** |
 | Most other libraries | MIT or Apache-2.0 |
 
-> **Caution:** Licenses are listed to the best of our knowledge. Always check each project's page for exact terms, especially before commercial use.
+> [!CAUTION]
+> Licenses are listed to the best of our knowledge. Always check each project's page for exact terms, especially before commercial use.
 
 Conv;ERT is provided "as is", without warranty of any kind. Third-party libraries and AI models belong to their authors and keep their own licenses. Product and project names are trademarks of their owners.
 

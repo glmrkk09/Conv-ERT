@@ -884,14 +884,17 @@ function gifEnc(fr,w,h,d){const o=[],p=b=>o.push(b),w16=n=>{p(n&255);p(n>>8&255)
  p(0x3B);return new Uint8Array(o)}
 async function mp4Fast(v,x,c,w,h,ss,sp,dur,o,file,seek){
  await load(CDN+'mp4-muxer@5/build/mp4-muxer.js');
- const fps=+(o.fps||30),q=+(o.q||28),bps=Math.round(Math.min(4e7,Math.max(12e4,w*h*fps*.12*Math.pow(.88,q-16))));
- let vc=null;for(const cd of(w*h>2.1e6?['avc1.640033']:['avc1.640028','avc1.4d0028','avc1.42001f'])){const cfg={codec:cd,width:w,height:h,bitrate:bps,framerate:fps};if((await VideoEncoder.isConfigSupported(cfg)).supported){vc=cfg;break}}
+ const hevc=o.vc=='hevc',fps=+(o.fps||30),q=+(o.q||28),bps=Math.round(Math.min(4e7,Math.max(12e4,w*h*fps*.12*(hevc?.6:1)*Math.pow(.88,q-16))));
+ /* HEVC (H.265) reaches the same quality as H.264 at roughly 40% less bitrate, so the target bitrate is scaled down for it */
+ const cands=hevc?(w*h>2.1e6?['hvc1.1.6.L153.B0','hvc1.1.6.L150.B0','hvc1.1.6.L123.B0']:['hvc1.1.6.L120.B0','hvc1.1.6.L123.B0','hvc1.1.6.L93.B0','hev1.1.6.L120.B0']):(w*h>2.1e6?['avc1.640033']:['avc1.640028','avc1.4d0028','avc1.42001f']);
+ let vc=null;for(const cd of cands){const cfg={codec:cd,width:w,height:h,bitrate:bps,framerate:fps};try{if((await VideoEncoder.isConfigSupported(cfg)).supported){vc=cfg;break}}catch(e){}}
  if(!vc)return null;
+ LOG.i('VIDEO','Encoding with '+vc.codec+' at '+Math.round(bps/1000)+' kbps, '+w+'x'+h+' @ '+fps+' fps');
  let audio=null;
  if(!o.mute&&sp==1){try{const ac=new (window.AudioContext||window.webkitAudioContext)(),buf=await ac.decodeAudioData(await file.arrayBuffer());ac.close();
   const cfg={codec:'mp4a.40.2',numberOfChannels:Math.min(2,buf.numberOfChannels),sampleRate:buf.sampleRate,bitrate:(parseInt(o.ab)||128)*1000};
   if((await AudioEncoder.isConfigSupported(cfg)).supported)audio={cfg,buf}}catch(e){}}
- const {Muxer,ArrayBufferTarget}=Mp4Muxer,tg=new ArrayBufferTarget(),mx=new Muxer({target:tg,video:{codec:'avc',width:w,height:h},...(audio?{audio:{codec:'aac',numberOfChannels:audio.cfg.numberOfChannels,sampleRate:audio.cfg.sampleRate}}:{}),fastStart:'in-memory'});
+ const {Muxer,ArrayBufferTarget}=Mp4Muxer,tg=new ArrayBufferTarget(),mx=new Muxer({target:tg,video:{codec:hevc?'hevc':'avc',width:w,height:h},...(audio?{audio:{codec:'aac',numberOfChannels:audio.cfg.numberOfChannels,sampleRate:audio.cfg.sampleRate}}:{}),fastStart:'in-memory'});
  let err=null;const ve=new VideoEncoder({output:(k,m)=>mx.addVideoChunk(k,m),error:e=>err=e});ve.configure(vc);
  if(audio){const ae=new AudioEncoder({output:(k,m)=>mx.addAudioChunk(k,m),error:e=>err=e});ae.configure(audio.cfg);
   const {buf,cfg}=audio,sr=buf.sampleRate,a=Math.floor(ss*sr),b=Math.min(buf.length,a+Math.floor(dur*sr)),chs=[...Array(cfg.numberOfChannels).keys()].map(i=>buf.getChannelData(i));
@@ -928,7 +931,9 @@ async function vvid(file,o,fmt){
    for(let p=0,j=0;p<d.length;p+=4,j++){const b=(BAY[((j/w|0)&3)*4+((j%w)&3)]/16-.5)*40;ix[j]=q(d[p]+b)*36+q(d[p+1]+b)*6+q(d[p+2]+b)}
    fr.push(ix);status(i/n,`Frame ${i+1} of ${n}`)}
   URL.revokeObjectURL(url);return new Blob([gifEnc(fr,w,h,Math.max(2,Math.round(100/fps)))],{type:'image/gif'})}
- if(fmt=='mp4'&&window.VideoEncoder&&window.AudioEncoder&&window.VideoFrame){try{const r=await mp4Fast(v,x,c,w,h,ss,sp,dur,o,file,seek);if(r){URL.revokeObjectURL(url);return r}}catch(e){console.warn('Fast encoder unavailable, using fallback',e);status(0,'Using compatibility encoder...')}}
+ const noHevc='This browser or device cannot encode HEVC (H.265). Try Chrome or Edge on a computer or recent Android with hardware support, or Safari on iPhone/Mac. You can also choose H.264 instead.';
+ if(fmt=='mp4'&&o.vc=='hevc'&&!(window.VideoEncoder&&window.VideoFrame))throw new Error(noHevc);
+ if(fmt=='mp4'&&window.VideoEncoder&&window.AudioEncoder&&window.VideoFrame){try{const r=await mp4Fast(v,x,c,w,h,ss,sp,dur,o,file,seek);if(r){URL.revokeObjectURL(url);return r}if(o.vc=='hevc'){URL.revokeObjectURL(url);throw new Error(noHevc)}}catch(e){if(o.vc=='hevc'){URL.revokeObjectURL(url);throw e}console.warn('Fast encoder unavailable, using fallback',e);status(0,'Using compatibility encoder...')}}
  const mime=pick(fmt=='mp4'?MP4M:WEBM);if(!mime)throw new Error(`This browser can't create ${fmt.toUpperCase()} files. Try ${fmt=='mp4'?'WebM':'MP4'}.`);
  const fps=+(o.fps||30),stream=c.captureStream(fps);let ac;
  if(!o.mute){try{ac=new (window.AudioContext||window.webkitAudioContext)();const d=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(d);d.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){ac=null}}else v.muted=true;
@@ -1142,6 +1147,7 @@ const FD={
  q:{l:'Quality',t:'rng',min:16,max:42,v:28,hint:'lower = better'},
  h:{l:'Height',t:'sel',o:[['','Original'],['2160','4K'],['1080','1080p'],['720','720p'],['480','480p'],['360','360p'],['240','240p']]},
  sp:{l:'Speed',t:'sel',v:'1',o:[['0.5','0.5x'],['1','1x'],['1.5','1.5x'],['2','2x'],['4','4x']]},
+ vc:{l:'Video codec',t:'sel',v:'h264',o:[['h264','H.264 (AVC)'],['hevc','HEVC (H.265)']],desc:{h264:'Plays everywhere. Larger files.',hevc:'About 40% smaller at the same quality. Needs a device that can encode HEVC; older players may not play it.'}},
  ab:{l:'Audio bitrate',t:'sel',v:'128k',o:[['64k','64 kbps'],['128k','128 kbps'],['192k','192 kbps'],['320k','320 kbps']]},
  ss:{l:'Start at (seconds)',t:'num',ph:'0'},t:{l:'Length (seconds)',t:'num',ph:'Whole file'},
  mute:{l:'Remove audio',t:'chk'},
@@ -1187,11 +1193,11 @@ const lines=(s,f)=>s.split('\n').filter(l=>l.trim()).map(f).join('\n');
 const T=[];
 const add=(o)=>T.push(o);
 const media=(id,n,d,b,x)=>add({id,c:'media',n,d,b,k:'file',run:vid,acc:'video/*',note:'Video is re-encoded by your browser in real time, so a 1 minute clip takes about 1 minute. Keep this tab open.',...x});
-media('video-to-mp4','Video to MP4','Convert any video to MP4 (H.264).','MP4',{fmt:'mp4',f:VF});
+media('video-to-mp4','Video to MP4','Convert any video to MP4. Choose H.264 or HEVC (H.265, about 40% smaller).','MP4',{fmt:'mp4',f:['vc',...VF],main:['vc','fps','q'],note:'HEVC uses your device\u2019s hardware encoder, so it needs a browser that supports it (recent Chrome or Edge, Android, Safari on iPhone and Mac). Some older players, and Windows without the HEVC extension, may not play HEVC files. Video is re-encoded by your browser in real time, so keep this tab open.'});
 media('video-to-webm','Video to WebM','Web-friendly WebM video.','WEBM',{fmt:'webm',f:VF});
 media('video-to-gif','Video to GIF','Turn a clip into an animated GIF.','GIF',{fmt:'gif',f:['fps','h','sp','ss','t'],df:{fps:12,h:'360'},trim:true,main:['fps','h','sp']});
 media('change-fps','Change video FPS','Lower or raise the frame rate of a video.','FPS',{fmt:'mp4',f:['fps','q','h'],df:{fps:24}});
-media('compress-video','Compress video','Shrink video size with quality and resolution.','MP4',{fmt:'mp4',f:['q','h','fps'],df:{q:34,h:'720'}});
+media('compress-video','Compress video','Shrink video size with quality and resolution. Pick HEVC for even smaller files.','MP4',{fmt:'mp4',f:['q','h','fps','vc'],df:{q:34,h:'720'}});
 media('extract-audio','Extract audio','Pull the audio track out of a video.','MP3',{fmt:'mp3',fmts:AF,f:['fmt','ab','ss','t'],main:['fmt','ab']});
 media('audio-converter','Audio converter','MP3, WAV, M4A and WebM audio.','AUDIO',{fmt:'mp3',fmts:AF,acc:'audio/*,video/*',f:['fmt','ab','ss','t'],main:['fmt','ab']});
 const image=(id,n,d,b,x)=>add({id,c:'image',n,d,b,k:'file',run:img,acc:'image/*,.svg',...x});

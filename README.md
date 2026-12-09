@@ -14,7 +14,7 @@ No uploads. No accounts. No server. One single `index.html`.
 ![Private](https://img.shields.io/badge/uploads-zero-0e0f11?style=for-the-badge&logo=lock&logoColor=white)
 ![WebGPU](https://img.shields.io/badge/WebGPU-accelerated-7c5cff?style=for-the-badge)
 
-[**Features**](#-features) &nbsp;•&nbsp; [**AI models**](#-ai-models) &nbsp;•&nbsp; [**Usage**](#-usage) &nbsp;•&nbsp; [**Licenses**](#-licenses)
+[**Features**](#-features) &nbsp;•&nbsp; [**AI models**](#-ai-models) &nbsp;•&nbsp; [**Usage**](#-usage) &nbsp;•&nbsp; [**Licenses**](#licenses)
 
 </div>
 
@@ -24,7 +24,7 @@ No uploads. No accounts. No server. One single `index.html`.
 
 > **Note:** **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
 
-> **Warning:** **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#-licenses).
+> **Warning:** **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#licenses).
 
 ---
 
@@ -44,13 +44,13 @@ Open the website and pick a tool. **You don't install anything and you don't nee
 - [AI models](#-ai-models)
   - [Remove background](#1-remove-background-image)
   - [AI Upscale](#2-ai-upscale)
-    - [Examples](#-examples)
+    - [Examples](#examples)
   - [Video background remove](#3-video-background-remove)
   - [Image to text (OCR)](#4-image-to-text-ocr)
 - [Usage](#-usage)
 - [Browser and device notes](#-browser-and-device-notes)
 - [Libraries](#-libraries)
-- [Licenses](#-licenses)
+- [Licenses](#licenses)
 
 ---
 
@@ -142,6 +142,8 @@ Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDI
 
 > **Warning:** **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
 
+<a id="examples"></a>
+
 #### 🖼️ Examples
 
 Before and after results from AI Upscale. Tap an image to open it full size.
@@ -231,10 +233,13 @@ Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data d
 
 ---
 
+<a id="licenses"></a>
+
 ## ⚖️ Licenses
 
 | Item | License |
 |---|---|
+| Conv;ERT itself (`index.html`, `sw.js`) | MIT, see [LICENSE](LICENSE) |
 | U²-Netp | Apache-2.0 |
 | RMBG-1.4 (BRIA AI) | **Non-commercial** |
 | BiRefNet Lite 512 / 2K | Check each model page |

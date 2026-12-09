@@ -677,6 +677,17 @@ dialog.about .abody{flex:1;min-height:0;height:auto}
 .mq:active .mqt,.mq:focus-within .mqt{animation-play-state:paused}
 @media(hover:hover){.mq:hover .mqt{animation-play-state:paused}}
 @media(prefers-reduced-motion:reduce){.rail.mq{overflow-x:auto;padding:2px 20px 12px;-webkit-mask-image:none;mask-image:none}.mqt{animation:none}.mqc{display:none}}
+.tst{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:200;display:flex;align-items:center;gap:12px;width:min(440px,calc(100% - 28px));padding:12px 12px 12px 14px;border-radius:20px;background:rgba(26,28,32,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #363a41;box-shadow:0 12px 36px rgba(0,0,0,.5),0 0 0 1px rgba(255,138,61,.08);color:#f3f3f1;flex-wrap:wrap;transform:translate(-50%,24px) scale(.97);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s}
+.tst.in{transform:translate(-50%,0) scale(1);opacity:1}
+.tsti{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,138,61,.16);color:#ff8a3d}
+.tsti.ok{background:rgba(47,179,68,.18);color:#3ecf5a}
+.tsti svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tstx{flex:1;min-width:0}.tstx b{display:block;font-size:14.5px;font-weight:700}.tstx small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#9a9ca3}
+.tsb{display:flex;gap:8px;width:100%;margin-top:2px}
+.tsb button{flex:1;padding:11px 14px;border-radius:14px;border:1px solid #363a41;background:#16181b;color:#f3f3f1;font-weight:600;font-size:14px}
+.tsb button.go{border:0;background:linear-gradient(180deg,#ffa062,#ff8a3d);color:#1a0d00;box-shadow:0 4px 14px rgba(255,138,61,.3)}
+.tsb button:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.tst{transition:opacity .15s}}
 </style>
 <script>
 /* Logcat: captures console output, uncaught errors, failed resource loads and every upscaler step. Ring buffer of 4000 lines. */
@@ -2646,7 +2657,16 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
  const show=on=>{w.hidden=!on;document.body.style.overflow=on?'hidden':'';clearInterval(timer);if(on){mmScan();draw();timer=setInterval(()=>{if(JOBS.list.some(j=>j.status=='running'))draw()},1000);if(history.state!=='act')history.pushState('act','')}};
  $('#hist').onclick=()=>show(true);$('#aclose').onclick=()=>{show(false);if(history.state==='act')history.back()};
  addEventListener('popstate',()=>{if(lb.open){lb.close();return}if(!mw.hidden){mmShow(false);return}if(!w.hidden)show(false)});addEventListener('online',draw);addEventListener('offline',draw);
- $('#aclear').onclick=()=>JOBS.clear();
+ let tst=null;
+ const toast=(o)=>{if(tst){clearTimeout(tst.t);tst.el.remove()}const el=document.createElement('div');el.className='tst';el.setAttribute('role',o.btns?'alertdialog':'status');
+  el.innerHTML=`<i class="tsti${o.ok?' ok':''}">${o.ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg>'}</i><div class="tstx"><b>${o.title}</b>${o.sub?`<small>${o.sub}</small>`:''}</div>${o.btns?`<div class="tsb"><button type="button" data-r="0">Cancel</button><button type="button" class="go" data-r="1">Clear</button></div>`:''}`;
+  document.body.append(el);requestAnimationFrame(()=>el.classList.add('in'));
+  const close=r=>{if(!tst||tst.el!==el)return;clearTimeout(tst.t);tst=null;el.classList.remove('in');setTimeout(()=>el.remove(),260);o.done&&o.done(r)};
+  el.onclick=e=>{const b=e.target.closest('button[data-r]');if(b)close(b.dataset.r=='1')};
+  tst={el,t:setTimeout(()=>close(false),o.ms||(o.btns?9000:2600))}};
+ $('#aclear').onclick=()=>{const n=JOBS.list.filter(j=>j.status!='running').length;
+  if(!n)return toast({title:'Nothing to clear',sub:'No finished jobs in the list.'});
+  toast({title:'Clear finished jobs?',sub:n+(n==1?' job and its saved files will be removed.':' jobs and their saved files will be removed.'),btns:1,done:r=>{if(r){JOBS.clear();toast({title:'Cleared',sub:n+(n==1?' job removed.':' jobs removed.'),ok:1})}}})};
  body.onclick=e=>{if(e.target.closest('[data-open="mm"]'))return mmShow(true);const pb=e.target.closest('[data-pv]');if(pb)return openPv(pb);const mm=e.target.closest('button[data-m]');if(mm){const a=mm.dataset.m,r=MM.rows.find(x=>x.id==mm.dataset.id);MM.msg='';if(a=='cancel'){const j=JOBS.list.find(x=>x.status=='running'&&x.tool=='AI models');if(j)JOBS.cancel(j)}else if(a=='get'&&r)mmDownload([r]);else if(a=='del'&&r)mmDelete([r]);else if(a=='all'){const todo=MM.rows.filter(x=>x.dl&&x.state=='none');if(todo.length&&confirm('Download '+todo.length+' AI models (about '+Math.round(todo.reduce((s,x)=>s+x.mb,0))+' MB)? Wi-Fi is best.'))mmDownload(todo)}else if(a=='delall')mmDelete(MM.rows);return}const t=e.target.closest('button[data-t]');if(t){tab=t.dataset.t;return draw()}const b=e.target.closest('button[data-a]');if(!b)return;const j=JOBS.list.find(x=>x.id==b.closest('.job').dataset.id);if(!j)return;b.dataset.a=='cancel'?JOBS.cancel(j):JOBS.remove(j)};
  draw();addEventListener('load',()=>setTimeout(boot,3000))})();
 

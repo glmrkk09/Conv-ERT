@@ -652,9 +652,15 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 /* Activity viewer: fill the screen width, with before/after compare */
 .jlbin{padding-left:0;padding-right:0}
 .jlbin>img{width:100%;height:auto;max-height:100%}
-.jcmp{position:relative;line-height:0;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize;width:100%;aspect-ratio:1}
-.jcmp img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
-.jcmp .jb{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
+.jcmp{position:relative;line-height:0;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize;width:100%;aspect-ratio:1;overflow:hidden;-webkit-touch-callout:none}
+.jcmp.nosplit{cursor:grab}
+.jcmp.zm{cursor:grab}.jcmp.pan{cursor:grabbing}
+.jcmp .jzl{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.jcmp img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.jcmp .jbw{position:absolute;inset:0;background:#111;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
+.jcmp .jbw img{background:none}
+.jzbtn{position:absolute;right:10px;bottom:10px;z-index:3;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/36px Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.jzbtn[hidden]{display:none}
 .jcmp .entag{top:12px;z-index:2}
 .jcmp .jln{position:absolute;top:0;bottom:0;left:var(--s,50%);width:0;z-index:2}
 .jcmp .jln i{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:rgba(255,255,255,.92);box-shadow:0 0 6px rgba(0,0,0,.4)}
@@ -2553,7 +2559,7 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
  const swInfo={checking:['Checking…','#f59f00','Looking for offline support.'],ready:['Supported · Ready','#2fb344','This app opens and runs without internet. Tools that load a library (PDF, speech) work offline after you have used them once online.'],installing:['Setting up…','#f59f00','Saving the app for offline use. Keep this page open for a moment.'],unsupported:['Not supported','#e03131','This browser, or this way of opening the page, cannot do offline mode. Open it from the https site in a modern browser.'],error:['Not available','#e03131','Offline setup failed. Make sure sw.js is uploaded next to this page, then reload.']};
  const paint=()=>{const on=online();$('#hdot').parentNode.classList.toggle('off',!on);$('#offbar').hidden=on;$('#hist').title=on?'Online':'Offline'};
  async function boot(){if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol)){sw='unsupported';return draw()}
-  try{sw='installing';draw();const reg=await navigator.serviceWorker.register('sw.js');const act=await navigator.serviceWorker.ready;if(!self.crossOriginIsolated&&!(JOBS.cur)&&!sessionStorage.getItem('cvert.coi')){try{sessionStorage.setItem('cvert.coi','1')}catch(e){}LOG.i('COI','Reloading once so the service worker can switch on multi-threaded CPU mode');location.reload();return}const url=location.href.split('#')[0].split('?')[0];
+  try{sw='installing';draw();const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});const act=await navigator.serviceWorker.ready;if(!self.crossOriginIsolated&&!(JOBS.cur)&&!sessionStorage.getItem('cvert.coi')){try{sessionStorage.setItem('cvert.coi','1')}catch(e){}LOG.i('COI','Reloading once so the service worker can switch on multi-threaded CPU mode');location.reload();return}const url=location.href.split('#')[0].split('?')[0];
    const ping=()=>(navigator.serviceWorker.controller||reg.active||act.active).postMessage({type:'cache',url});ping();
    navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='cached'){sw='ready';draw()}});
    setTimeout(async()=>{if(sw!='ready'&&await caches.match(url,{ignoreSearch:true})){sw='ready';draw()}else if(sw!='ready'){sw='ready';draw()}},2500)}
@@ -2631,17 +2637,42 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   const sz=kb(+b.dataset.s||0),ext=(n.split('.').pop()||'file').slice(0,5).toUpperCase();
   const card=`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><small>${sz}</small><a class="jlbbig" href="${u}" download="${n}">${I.dl}<span>Download</span></a></div>`;
   lb.innerHTML=`<div class="jlbbar"><button type="button" class="jlbx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span>${n}<small>${sz}</small></span><a class="jlbdl" href="${u}" download="${n}">${I.dl}<b>Download</b></a></div>
-   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'&&sr?`<div class="jcmp" style="--s:50%"><img class="ja" src="${u}" alt=""><img class="jb" src="${sr}" alt=""><span class="entag l">Before</span><span class="entag r">After</span><div class="jln"><i></i></div></div>`:k=='img'?`<img src="${u}" alt="">`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
+   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'?`<div class="jcmp${sr?'':' nosplit'}" style="--s:50%"><div class="jzl"><img class="ja" src="${u}" alt="" draggable="false"></div>${sr?`<div class="jbw"><div class="jzl"><img class="jb" src="${sr}" alt="" draggable="false"></div></div><span class="entag l">Before</span><span class="entag r">After</span><div class="jln"><i></i></div>`:''}<button type="button" class="jzbtn" hidden>Reset</button></div>`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
   if(k=='txt')fetch(u).then(r=>r.text()).then(t=>{const pre=lb.querySelector('.jlbtxt');if(pre)pre.textContent=t.length>300000?t.slice(0,300000)+'\n\n… (showing the first 300,000 characters — download for the full file)':t}).catch(()=>{const x=lb.querySelector('.jlbin');if(x){x.classList.remove('txt');x.innerHTML=card}});
-  if(k=='img'&&sr){const bar=document.createElement('div');bar.className='jseg seg';bar.innerHTML='<button type="button" data-m="o" aria-pressed="false">Original</button><button type="button" data-m="c" aria-pressed="true">Compare</button><button type="button" data-m="u" aria-pressed="false">Upscaled</button>';lb.append(bar);
-   const c=lb.querySelector('.jcmp'),A=c.querySelector('.ja');let last=50,mode='c',dr=false;
-   const fit=()=>{if(!A.naturalWidth)return;const r=A.naturalWidth/A.naturalHeight,h=lb.querySelector('.jlbin'),w=Math.min(h.clientWidth,(h.clientHeight-30)*r);c.style.aspectRatio='auto';c.style.width=w+'px';c.style.height=(w/r)+'px'};
+  if(k=='img'){
+   const c=lb.querySelector('.jcmp'),A=c.querySelector('.ja'),layers=[...c.querySelectorAll('.jzl')],zb=c.querySelector('.jzbtn');let cur=50,last=50,mode='c',dr=false;
+   const Z={s:1,x:0,y:0},cl=(v,a,b)=>Math.max(a,Math.min(b,v)),maxZ=()=>Math.max(8,A.naturalWidth/Math.max(c.clientWidth,1)*2);
+   const applyZ=()=>{const w=c.clientWidth,h=c.clientHeight;Z.s=cl(Z.s,1,maxZ());if(Z.s<1.001){Z.s=1;Z.x=Z.y=0}Z.x=cl(Z.x,w-w*Z.s,0);Z.y=cl(Z.y,h-h*Z.s,0);const t=Z.s>1?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';layers.forEach(l=>l.style.transform=t);c.classList.toggle('zm',Z.s>1);zb.hidden=Z.s<=1;zb.textContent=Z.s.toFixed(1).replace('.0','')+'× · Reset'};
+   const zoomAt=(cx,cy,ns)=>{const r=c.getBoundingClientRect(),px=cx-r.left,py=cy-r.top;ns=cl(ns,1,maxZ());Z.x=px-(px-Z.x)*ns/Z.s;Z.y=py-(py-Z.y)*ns/Z.s;Z.s=ns;applyZ()};
+   const fit=()=>{if(!A.naturalWidth)return;const r=A.naturalWidth/A.naturalHeight,h=lb.querySelector('.jlbin'),w=Math.min(h.clientWidth,(h.clientHeight-30)*r);c.style.aspectRatio='auto';c.style.width=w+'px';c.style.height=(w/r)+'px';applyZ()};
    A.onload=fit;if(A.complete)fit();const rs=()=>fit();addEventListener('resize',rs);lb.addEventListener('close',()=>removeEventListener('resize',rs),{once:true});
-   const set=v=>{v=Math.max(0,Math.min(100,v));c.style.setProperty('--s',v+'%')},mv=e=>{if(mode!='c')return;const r=c.getBoundingClientRect();last=(e.clientX-r.left)/r.width*100;set(last)};
-   c.onpointerdown=e=>{if(mode!='c')return;dr=true;c.setPointerCapture(e.pointerId);mv(e);e.preventDefault()};c.onpointermove=e=>{if(dr)mv(e)};c.onpointerup=c.onpointercancel=()=>{dr=false};
+   const set=v=>{cur=cl(v,0,100);c.style.setProperty('--s',cur+'%')},mv=e=>{if(mode!='c'||!sr)return;const r=c.getBoundingClientRect();last=(e.clientX-r.left)/r.width*100;set(last)};
+   zb.onpointerdown=e=>e.stopPropagation();zb.onclick=e=>{e.stopPropagation();Z.s=1;applyZ()};
+   const P=new Map();let pin=null,pan=null,down=null,tap=null;
+   c.onpointerdown=e=>{if(e.target===zb)return;c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);e.preventDefault();
+    if(P.size==2){const[p,q]=[...P.values()];pin={d:Math.hypot(p[0]-q[0],p[1]-q[1])||1,s:Z.s,m:[(p[0]+q[0])/2,(p[1]+q[1])/2]};dr=false;pan=null;down=null;return}
+    down={x:e.clientX,y:e.clientY,t:Date.now(),moved:false,split:cur};
+    const r=c.getBoundingClientRect(),lx=r.left+r.width*cur/100,near=sr&&mode=='c'&&Math.abs(e.clientX-lx)<36;
+    if(sr&&mode=='c'&&(Z.s==1||near)){dr=true;if(Z.s==1)mv(e)}else if(Z.s>1){pan={x:e.clientX,y:e.clientY,ox:Z.x,oy:Z.y};c.classList.add('pan')}};
+   c.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pin&&P.size>=2){const[p,q]=[...P.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]),m=[(p[0]+q[0])/2,(p[1]+q[1])/2];zoomAt(m[0],m[1],pin.s*d/pin.d);Z.x+=m[0]-pin.m[0];Z.y+=m[1]-pin.m[1];pin.m=m;applyZ();return}
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down.moved=true;
+    if(dr)mv(e);else if(pan){Z.x=pan.ox+e.clientX-pan.x;Z.y=pan.oy+e.clientY-pan.y;applyZ()}};
+   c.onpointerup=c.onpointercancel=e=>{const was=P.size;P.delete(e.pointerId);
+    if(was==1&&down&&!down.moved&&e.type=='pointerup'){const now=Date.now();
+     if(tap&&now-tap.t<320&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){ /* double tap: zoom in / out */
+      if(sr)set(tap.split);tap=null;if(Z.s>1){Z.s=1;applyZ()}else zoomAt(e.clientX,e.clientY,Math.min(3,maxZ()))}
+     else tap={t:now,x:e.clientX,y:e.clientY,split:down.split}}
+    if(P.size<2)pin=null;
+    if(!P.size){dr=false;pan=null;down=null;c.classList.remove('pan')}
+    else if(P.size==1&&Z.s>1){const[q]=[...P.values()];pan={x:q[0],y:q[1],ox:Z.x,oy:Z.y}}};
+   c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)))},{passive:false});
+   c.ondblclick=e=>e.preventDefault();
+   if(sr){const bar=document.createElement('div');bar.className='jseg seg';bar.innerHTML='<button type=\"button\" data-m=\"o\" aria-pressed=\"false\">Original</button><button type=\"button\" data-m=\"c\" aria-pressed=\"true\">Compare</button><button type=\"button\" data-m=\"u\" aria-pressed=\"false\">Upscaled</button>';lb.append(bar);
    bar.onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.m;for(const y of bar.children)y.setAttribute('aria-pressed',y===x);
     c.classList.toggle('only',mode!='c');c.querySelector('.entag.l').hidden=mode=='u';c.querySelector('.entag.r').hidden=mode=='o';
     c.querySelector('.entag.l').textContent=mode=='o'?'Original':'Before';c.querySelector('.entag.r').textContent=mode=='u'?'Upscaled':'After';set(mode=='o'?100:mode=='u'?0:last)}}
+  }
   lb.showModal()};
  body.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mm'))MM.open=e.target.open},true);
  const draw=()=>{const L=JOBS.list,run=L.filter(j=>j.status=='running').length,done=L.filter(j=>j.status=='done').length,bad=L.filter(j=>/failed|cancelled|interrupted/.test(j.status)).length;

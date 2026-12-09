@@ -20,14 +20,21 @@ No uploads. No accounts. No server. One single `index.html`.
 
 ---
 
-> [!IMPORTANT]
-> **Your files never leave your device.** All conversion and all AI processing happens locally in your browser. Nothing is uploaded to any server.
+> **Important:** **Your files never leave your device.** All conversion and all AI processing happens locally in your browser. Nothing is uploaded to any server.
 
-> [!NOTE]
-> **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
+> **Note:** **First use downloads things.** Some tools download a library or an AI model once (from jsDelivr, Hugging Face or GitHub). After that they work from the browser cache. Use Wi-Fi for the big models.
 
-> [!WARNING]
-> **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#-licenses).
+> **Warning:** **Check licenses before commercial use.** RMBG-1.4 is **non-commercial**, Robust Video Matting is **GPL-3.0**, and lamejs is **LGPL-3.0**. See [Licenses](#-licenses).
+
+---
+
+## 👋 How to use it
+
+Open the website and pick a tool. **You don't install anything and you don't need any files.**
+
+- Most tools work right away.
+- Some tools download a library or an AI model the first time you use them. Use Wi-Fi for the big ones. After that they work from your browser's storage, even offline.
+- To see what is stored on your device, or to delete it, open **Activity → AI models on this device**.
 
 ---
 
@@ -37,9 +44,9 @@ No uploads. No accounts. No server. One single `index.html`.
 - [AI models](#-ai-models)
   - [Remove background](#1-remove-background-image)
   - [AI Upscale](#2-ai-upscale)
+    - [Examples](#-examples)
   - [Video background remove](#3-video-background-remove)
   - [Image to text (OCR)](#4-image-to-text-ocr)
-- [The models folder](#-the-models-folder)
 - [Usage](#-usage)
 - [Browser and device notes](#-browser-and-device-notes)
 - [Libraries](#-libraries)
@@ -86,116 +93,88 @@ Every AI tool runs on your device with [ONNX Runtime Web](https://github.com/mic
 
 ### 1. Remove background (image)
 
-| Quality | Model | Source | Size | How it loads |
-|---|---|---|---|---|
-| **Low** | U²-Netp | [GitHub: xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) | ~5 MB | **You provide** `models/u2netp.onnx` |
-| **Medium** | RMBG-1.4 (BRIA AI) | [Hugging Face: briaai/RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) | ~44 MB | Auto download (Transformers.js) |
-| **High (BiRefNet 512)** | BiRefNet Lite 512 | [Hugging Face: studioludens/birefnet-lite-512](https://huggingface.co/studioludens/birefnet-lite-512) | varies | Auto download (Transformers.js, fp16, WebGPU, WASM fallback) |
-| **High (BiRefNet 2K)** | BiRefNet Lite 2K | [Hugging Face: anudit/BiRefNet_lite-2K-ONNX](https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX) | ~90 MB | Auto download (`onnx/model_fp16.onnx`, onnxruntime-web) |
+| Quality | Model | Source | Size |
+|---|---|---|---|
+| **Low** | U²-Netp | [GitHub: xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) | ~5 MB |
+| **Medium** | RMBG-1.4 (BRIA AI) | [Hugging Face: briaai/RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) | ~44 MB |
+| **High (BiRefNet 512)** | BiRefNet Lite 512 | [Hugging Face: studioludens/birefnet-lite-512](https://huggingface.co/studioludens/birefnet-lite-512) | varies |
+| **High (BiRefNet 2K)** | BiRefNet Lite 2K | [Hugging Face: anudit/BiRefNet_lite-2K-ONNX](https://huggingface.co/anudit/BiRefNet_lite-2K-ONNX) | ~90 MB |
 
 - BiRefNet original project: [GitHub: ZhengPeng7/BiRefNet](https://github.com/ZhengPeng7/BiRefNet)
 - BiRefNet 2K uses a 1024×1024 input (512×512 on phones) with ImageNet normalization (mean `[0.485, 0.456, 0.406]`, std `[0.229, 0.224, 0.225]`).
 
-> [!NOTE]
-> The standard BiRefNet ONNX exports use a deformable-convolution operator that many browsers and phones (CPU/WASM) can't run. When a High model fails, Conv;ERT automatically switches to a web-ready BiRefNet Lite build ([clevr-tools/birefnet-lite-web](https://huggingface.co/clevr-tools/birefnet-lite-web), 768 px on WebGPU, 512 px on CPU and phones).
+> **Note:** The standard BiRefNet ONNX exports use a deformable-convolution operator that many browsers and phones (CPU/WASM) can't run. When a High model fails, Conv;ERT automatically switches to a web-ready BiRefNet Lite build ([clevr-tools/birefnet-lite-web](https://huggingface.co/clevr-tools/birefnet-lite-web), 768 px on WebGPU, 512 px on CPU and phones).
 
-> [!NOTE]
-> Both **High** models give finer edges (hair, fur, glass). **2K** is the most detailed but the heaviest.
+> **Note:** Both **High** models give finer edges (hair, fur, glass). **2K** is the most detailed but the heaviest.
 
 ### 2. AI Upscale
 
-Model files are read from your `models/` folder first. Some models also have a public download fallback (see the **Fallback** column). For the others you add the file yourself.
+Models are downloaded once to your device (or are already included with the app) and then work offline.
 
-The model picker groups models into **Anime & Art** and photo tiers (**Low**, **Medium**, **High**, **Very high**), colour-coded by speed.
+The model picker groups models into **Anime & Art** and photo tiers (**Low**, **Medium**, **High**, **Very high**), colour-coded by speed. Results open in a before/after viewer with a draggable slider, pinch / double-tap zoom, and PNG or WebP export.
 
 #### 📷 Photo models
 
-| Model | File in `models/` | Size | Best for | Fallback | Source |
-|---|---|---|---|---|---|
-| 2x NomosUni SPAN | `2xNomosUni_span_multijpg_ldl.onnx` | 1.7 MB | Native 2x, smooth photos | No | [OpenModelDB](https://openmodeldb.info/) |
-| 4x NomosWebPhoto RealPLKSR | `4xNomosWebPhoto_RealPLKSR.onnx` | 28 MB | Best 4x photos, noise and JPEG | No | [OpenModelDB](https://openmodeldb.info/) |
-| 4x ClearReality V1 (SPAN) | `4x-ClearRealityV1.onnx` | 1.6 MB | Smooth web photos | No | [OpenModelDB](https://openmodeldb.info/) |
-| 4x LSDIR Compact C | `4xLSDIRCompactC.onnx` | 1.2 MB | Clean photos with JPEG or noise | No | [OpenModelDB](https://openmodeldb.info/) |
-| Real-ESRGAN General x4v3 | `realesr-general-x4v3.onnx` | 4.6 MB | Fast all-rounder, smoothest (can look waxy) | Yes ([tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| 4x Nomos8k SPAN | `4xNomos8k_span_otf_medium_fp32_opset17.onnx` | 1.6 MB | Sharp and smooth | No | [OpenModelDB](https://openmodeldb.info/) |
-| 4x LSDIR Compact | `4xLSDIRCompact.onnx` | 1.2 MB | Clean sources only | No | [OpenModelDB](https://openmodeldb.info/) |
-| Real-ESRGAN x4plus (FP16) | `realesrgan_x4plus_fp16.onnx` | 33 MB | Max photo detail | No | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| Real-ESRGAN x4plus (FP32) | `realesrgan_x4plus.onnx` | 67 MB | Same as FP16, GPU needed | Yes ([tinier-upscale-models](https://huggingface.co/jonathanst29/tinier-upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| Model | Best for | Size |
+|---|---|---|
+| Real-ESRGAN General x4v3 | Fast all-rounder, smoothest (can look waxy) | 4.6 MB |
+| Real-ESRGAN x4plus (FP32) | Same as FP16, GPU needed | 67 MB |
+| 2x NomosUni SPAN | Native 2x, smooth photos | 1.7 MB |
+| 4x NomosWebPhoto RealPLKSR | Best 4x photos, noise and JPEG | 28 MB |
+| 4x ClearReality V1 (SPAN) | Smooth web photos | 1.6 MB |
+| 4x LSDIR Compact C | Clean photos with JPEG or noise | 1.2 MB |
+| 4x Nomos8k SPAN | Sharp and smooth | 1.6 MB |
+| 4x LSDIR Compact | Clean sources only | 1.2 MB |
+| Real-ESRGAN x4plus (FP16) | Max photo detail | 33 MB |
 
 #### 🎨 Anime and art models
 
-| Model | File in `models/` | Size | Speed | Best for | Fallback | Source |
-|---|---|---|---|---|---|---|
-| Real-ESRGAN x4plus Anime 6B | `RealESRGAN_x4plus_anime_6B.onnx` | 18 MB | Medium | Anime, cartoons, art | Yes ([baker76/upscale-models](https://huggingface.co/baker76/upscale-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| Real-ESRGAN AnimeVideo v3 | `realesr-animevideov3-x4.onnx` | 2.4 MB | Very fast | Fast anime, clean lines | Yes ([xiaojiaenen/lingtuan-sr-models](https://huggingface.co/xiaojiaenen/lingtuan-sr-models)) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
-| PULSE 4x (FP16) | `4x_pulse_fp16.onnx` | 0.7 MB | Very fast | Tiny, sharp anime and art | Yes ([inYourOwnBrowser/PULSE](https://huggingface.co/inYourOwnBrowser/PULSE)) | [Hugging Face: PULSE](https://huggingface.co/inYourOwnBrowser/PULSE) |
-| 4x Rybu | `4x_rybu.onnx` | 5 MB | Fast | Community anime model | No | [OpenModelDB](https://openmodeldb.info/) |
+| Model | Speed | Best for | Size |
+|---|---|---|---|
+| Real-ESRGAN AnimeVideo v3 | Very fast | Fast anime, clean lines | 2.4 MB |
+| PULSE 4x (FP16) | Very fast | Tiny, sharp anime and art | 0.7 MB |
+| Real-ESRGAN x4plus Anime 6B | Medium | Anime, cartoons, art | 18 MB |
+| 4x Rybu | Fast | Community anime model | 5 MB |
 
-Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDIR dataset](https://github.com/ofsoundof/LSDIR), [Phhofm models](https://github.com/Phhofm/models) (Nomos, ClearReality and more).
+Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDIR dataset](https://github.com/ofsoundof/LSDIR), [Phhofm models](https://github.com/Phhofm/models) (Nomos, ClearReality and more), [OpenModelDB](https://openmodeldb.info/).
 
-> [!NOTE]
-> **OpenModelDB models** are usually published as `.pth` files only. Convert them to ONNX (opset 17, for example with chaiNNer or spandrel) and put the result in `models/`.
+> **Tip:** **Native 2x.** When you ask for 2x output, the 4x SPAN models (ClearReality, Nomos8k) switch to the native 2x NomosUni model, so no 4x work is computed and thrown away.
 
-> [!TIP]
-> **FP16 twins.** These models have an optional `<file>_fp16.onnx` version (half the size, often faster): 2x NomosUni, NomosWebPhoto, ClearReality, LSDIR Compact C, Nomos8k, LSDIR Compact, General x4v3 and Anime 6B. If your GPU supports it the app picks it automatically, otherwise it uses the normal file. x4plus, AnimeVideo v3, PULSE and Rybu have no twin.
+> **Warning:** **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
 
-> [!TIP]
-> **Native 2x.** When you ask for 2x output, the 4x SPAN models (ClearReality, Nomos8k) switch to the native 2x NomosUni model, so no 4x work is computed and thrown away.
+#### 🖼️ Examples
 
-> [!WARNING]
-> **Heavy models on phones.** `x4plus` can make a phone GPU hot and laggy. Try the SPAN models, General x4v3, AnimeVideo v3, PULSE or an FP16 build first.
+Before and after results from AI Upscale. Click an image to open it full size.
+
+| Model | Before | After |
+|---|:--:|:--:|
+| Real-ESRGAN General x4v3 (anime art) | <img src="examples/before-Real-ESRGAN_General_x4v3.png" width="260"> | <img src="examples/1after-Real-ESRGAN_General_x4v3.png" width="260"> |
+| Real-ESRGAN General x4v3 (photo) | <img src="examples/1before-Real-ESRGAN_General_x4v3.jpg" width="260"> | <img src="examples/after-Real-ESRGAN_General_x4v3.png" width="260"> |
+| 4x Rybu (anime art) | <img src="examples/before-4k_rybu.jpg" width="260"> | <img src="examples/after-4x_Rybu.png" width="260"> |
 
 ### 3. Video background remove
 
 Uses [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting), a model built for video with temporal memory, so the cutout doesn't flicker frame to frame.
 
-| Quality | Model | File | Size | Download fallback |
-|---|---|---|---|---|
-| **Low** | RVM MobileNetV3 | `rvm_mobilenetv3_fp32.onnx` | ~15 MB | [GitHub releases v1.0.0](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) |
-| **Medium** | RVM ResNet50 (FP16) | `rvm_resnet50_fp16.onnx` | ~51 MB | [GitHub releases v1.0.0](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) |
-| **High** | RVM ResNet50 (FP16), high detail | `rvm_resnet50_fp16.onnx` (same file) | ~51 MB | [GitHub releases v1.0.0](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) |
+| Quality | Model | Size |
+|---|---|---|
+| **Low** | RVM MobileNetV3 | ~15 MB |
+| **Medium** | RVM ResNet50 (FP16) | ~51 MB |
+| **High** | RVM ResNet50 (FP16), high detail | ~51 MB |
 
-> [!NOTE]
-> Transparent export is **WebM with alpha**. Many phone galleries and plain MP4 players show it as black. Open it in an editor or player that supports alpha.
+> **Note:** Transparent export is **WebM with alpha**. Many phone galleries and plain MP4 players show it as black. Open it in an editor or player that supports alpha.
 
 ### 4. Image to text (OCR)
 
-Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data downloads on first use, so no file is needed in `models/`.
-
----
-
-## 📁 The models folder
-
-Put model files in a `models/` folder **next to `index.html`**:
-
-```text
-index.html
-models/
-├── u2netp.onnx                          # Remove background: Low (required for Low)
-├── realesrgan_x4plus_fp16.onnx          # AI Upscale (optional)
-├── RealESRGAN_x4plus_anime_6B.onnx
-├── realesr-animevideov3-x4.onnx
-├── 4x_pulse_fp16.onnx
-├── 4x_rybu.onnx
-├── 4xNomosWebPhoto_RealPLKSR.onnx
-├── 2xNomosUni_span_multijpg_ldl.onnx
-└── ...                                  # any other models you want
-```
-
-- Models with a download fallback work without the folder.
-- Use the **AI models on this device** panel to see what is downloaded, download all, or delete.
-- GitHub's web upload stops at **25 MB per file**. Use `git push` for bigger models.
-
-Browser cache names used: `cvert-bg-v1` (background), `cvert-esrgan-v1` (upscale), `cvert-vbg-v1` (video).
+Uses [Tesseract.js](https://github.com/naptha/tesseract.js). The language data downloads on first use.
 
 ---
 
 ## 🚀 Usage
 
-No build step.
-
-1. Download `index.html` (and your `models/` folder if you use local models).
-2. Open it in a modern browser, **or** host it on any static host (GitHub Pages, Netlify, x10hosting).
+1. Open the website in a modern browser.
+2. Pick a tool, add your file and convert.
+3. Save the result. Your files stay on your device.
 
 ---
 
@@ -242,8 +221,7 @@ No build step.
 | lamejs | **LGPL-3.0** |
 | Most other libraries | MIT or Apache-2.0 |
 
-> [!CAUTION]
-> Licenses are listed to the best of our knowledge. Always check each project's page for exact terms, especially before commercial use.
+> **Caution:** Licenses are listed to the best of our knowledge. Always check each project's page for exact terms, especially before commercial use.
 
 Conv;ERT is provided "as is", without warranty of any kind. Third-party libraries and AI models belong to their authors and keep their own licenses. Product and project names are trademarks of their owners.
 

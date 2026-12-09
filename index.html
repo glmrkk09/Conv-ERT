@@ -2616,7 +2616,7 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   if(!MM.ready)return `<div class="mm mmpage"><div class="mmsum">Checking...</div></div>`;
   const R=MM.rows,have=R.filter(r=>r.state=='cached'),can=R.filter(r=>r.dl&&r.state=='none'),bytes=have.reduce((a,r)=>a+r.size,0),canMb=Math.round(can.reduce((a,r)=>a+r.mb,0)),groups=[...new Set(R.map(r=>r.group))];
   const row=r=>{const p=MM.prog[r.id],pct=p?Math.min(99,Math.round(p[0]/p[1]*100)):0,
-   badge=r.state=='cached'?`<span class="mmb ok">Downloaded · ${mbs(r.size)}</span>`:r.state=='site'?`<span class="mmb site">On your site (models folder)</span>`:`<span class="mmb no">${p?'Downloading '+pct+'%':'Not downloaded · about '+r.mb+' MB'}</span>`,
+   badge=r.state=='cached'?`<span class="mmb ok">Downloaded · ${mbs(r.size)}</span>`:r.state=='site'?`<span class="mmb site">Ready to use · included with the app</span>`:`<span class="mmb no">${p?'Downloading '+pct+'%':'Not downloaded · about '+r.mb+' MB'}</span>`,
    act=r.state=='cached'?`<button type="button" class="mmx dng" data-m="del" data-id="${esc(r.id)}">Delete</button>`:r.state=='site'?'':r.dl?`<button type="button" class="mmx" data-m="get" data-id="${esc(r.id)}" ${MM.busy?'disabled':''}>Download</button>`:`<span class="mmh">Put ${esc(r.file.split('/').pop())} in models/</span>`;
    return `<div class="mmr"><div><b>${esc(r.name)}</b>${badge}${p?`<div class="mmp"><i style="width:${pct}%"></i></div>`:''}</div>${act}</div>`};
   return `<div class="mm mmpage"><div class="mmsum">${have.length} downloaded${bytes?' · '+mbs(bytes):''} · ${can.length} not downloaded yet</div>

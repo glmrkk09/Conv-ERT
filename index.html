@@ -652,8 +652,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 /* Activity viewer: fill the screen width, with before/after compare */
 .jlbin{padding-left:0;padding-right:0}
 .jlbin>img{width:100%;height:auto;max-height:100%}
-.jcmp{position:relative;line-height:0;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize;width:min(100%,calc((100dvh - 190px - env(safe-area-inset-bottom,0px))*var(--r,1)));aspect-ratio:var(--r,1)}
-.jcmp img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
+.jcmp{position:relative;line-height:0;user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize;width:100%;aspect-ratio:1}
+.jcmp img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill}
 .jcmp .jb{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
 .jcmp .entag{top:12px;z-index:2}
 .jcmp .jln{position:absolute;top:0;bottom:0;left:var(--s,50%);width:0;z-index:2}
@@ -2624,7 +2624,8 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   if(k=='txt')fetch(u).then(r=>r.text()).then(t=>{const pre=lb.querySelector('.jlbtxt');if(pre)pre.textContent=t.length>300000?t.slice(0,300000)+'\n\n… (showing the first 300,000 characters — download for the full file)':t}).catch(()=>{const x=lb.querySelector('.jlbin');if(x){x.classList.remove('txt');x.innerHTML=card}});
   if(k=='img'&&sr){const bar=document.createElement('div');bar.className='jseg seg';bar.innerHTML='<button type="button" data-m="o" aria-pressed="false">Original</button><button type="button" data-m="c" aria-pressed="true">Compare</button><button type="button" data-m="u" aria-pressed="false">Upscaled</button>';lb.append(bar);
    const c=lb.querySelector('.jcmp'),A=c.querySelector('.ja');let last=50,mode='c',dr=false;
-   A.onload=()=>c.style.setProperty('--r',(A.naturalWidth/Math.max(1,A.naturalHeight)).toFixed(4));
+   const fit=()=>{if(!A.naturalWidth)return;const r=A.naturalWidth/A.naturalHeight,h=lb.querySelector('.jlbin'),w=Math.min(h.clientWidth,(h.clientHeight-30)*r);c.style.aspectRatio='auto';c.style.width=w+'px';c.style.height=(w/r)+'px'};
+   A.onload=fit;if(A.complete)fit();const rs=()=>fit();addEventListener('resize',rs);lb.addEventListener('close',()=>removeEventListener('resize',rs),{once:true});
    const set=v=>{v=Math.max(0,Math.min(100,v));c.style.setProperty('--s',v+'%')},mv=e=>{if(mode!='c')return;const r=c.getBoundingClientRect();last=(e.clientX-r.left)/r.width*100;set(last)};
    c.onpointerdown=e=>{if(mode!='c')return;dr=true;c.setPointerCapture(e.pointerId);mv(e);e.preventDefault()};c.onpointermove=e=>{if(dr)mv(e)};c.onpointerup=c.onpointercancel=()=>{dr=false};
    bar.onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.m;for(const y of bar.children)y.setAttribute('aria-pressed',y===x);

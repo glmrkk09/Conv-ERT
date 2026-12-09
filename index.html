@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Free converters that run in your browser: video, audio, image, PDF, documents, code, data, units and currency. Nothing is uploaded.">
-<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0e0f11"><meta name="color-scheme" content="dark">
 <link rel="preload" href="font/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <title>Edge Runtime Toolkit (Conv;ERT) - free private file, unit and code converters</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(font/Inter-Regular.woff2) format('woff2')}
 :root{--bg:#fafaf8;--cd:#fff;--ln:#ebe9e4;--ln2:#d9d6cf;--tx:#141413;--mu:#6c6a65;--ac:#e8590c;--ac2:#ff8a3d;--on:#fff;--sh:0 1px 2px rgba(20,20,19,.04),0 6px 18px rgba(20,20,19,.04);--sh2:0 2px 4px rgba(20,20,19,.05),0 16px 36px rgba(20,20,19,.10);--r:18px;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0e0f11;--cd:#16181b;--ln:#24272c;--ln2:#363a41;--tx:#f3f3f1;--mu:#9a9ca3;--ac:#ff8a3d;--ac2:#ffa062;--on:#1a0d00;--sh:0 1px 2px rgba(0,0,0,.3);--sh2:0 2px 4px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.45);color-scheme:dark}}
+@media all{:root{--bg:#0e0f11;--cd:#16181b;--ln:#24272c;--ln2:#363a41;--tx:#f3f3f1;--mu:#9a9ca3;--ac:#ff8a3d;--ac2:#ffa062;--on:#1a0d00;--sh:0 1px 2px rgba(0,0,0,.3);--sh2:0 2px 4px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.45);color-scheme:dark}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;min-height:100vh}
@@ -55,7 +55,7 @@ button{cursor:pointer}
 .ar{flex:none;width:18px;height:18px;color:var(--mu);opacity:0;transform:translateX(-4px);transition:.18s}
 .card:hover .ar{opacity:1;transform:none;color:var(--ac)}
 .ic{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;letter-spacing:.2px;background:hsl(var(--h) 90% 55%/.12);color:hsl(var(--h) 75% 40%);box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.14)}
-@media(prefers-color-scheme:dark){.ic{color:hsl(var(--h) 90% 70%)}}
+@media all{.ic{color:hsl(var(--h) 90% 70%)}}
 .ic.lg{width:56px;height:56px;border-radius:16px;font-size:12px}
 .empty{color:var(--mu);padding:50px 0;text-align:center}
 .back{display:inline-flex;align-items:center;gap:6px;margin:6px 0 22px;padding:7px 14px 7px 10px;border:1px solid var(--ln);background:var(--cd);border-radius:999px;color:var(--mu);text-decoration:none;font-size:14px;font-weight:500;transition:.15s}
@@ -523,7 +523,7 @@ dialog.jlb::backdrop{background:#000}
 /* ===== UX2: refined buttons, sliders, switches, segmented controls ===== */
 :root{--rad:16px;--spring:cubic-bezier(.34,1.56,.64,1)}
 .btn{position:relative;overflow:hidden;min-height:46px;padding:11px 20px;border-radius:var(--rad);border:1px solid var(--ln2);background:linear-gradient(180deg,var(--cd),color-mix(in srgb,var(--bg) 70%,var(--cd)));color:var(--tx);font-weight:650;letter-spacing:-.01em;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 2px rgba(20,20,19,.06);transition:transform .14s var(--spring),box-shadow .2s,border-color .2s,background .2s,filter .2s}
-@media(prefers-color-scheme:dark){.btn{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 1px 2px rgba(0,0,0,.4)}}
+@media all{.btn{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 1px 2px rgba(0,0,0,.4)}}
 .btn:hover{border-color:color-mix(in srgb,var(--ac) 45%,var(--ln2));box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 14%,transparent);background:linear-gradient(180deg,var(--cd),color-mix(in srgb,var(--ac) 5%,var(--cd)))}
 .btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
@@ -633,7 +633,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 .bd,.mmg{font-family:var(--disp)}
 /* quieter, more considered depth on icon swatches and cards */
 .ic{box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.16),inset 0 1px 0 hsl(var(--h) 95% 97%/.5)}
-@media(prefers-color-scheme:dark){.ic{box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.2),inset 0 1px 0 rgba(255,255,255,.05)}}
+@media all{.ic{box-shadow:inset 0 0 0 1px hsl(var(--h) 90% 55%/.2),inset 0 1px 0 rgba(255,255,255,.05)}}
 .card{border-color:color-mix(in srgb,var(--ln) 70%,transparent)}
 @media(hover:hover){.card:hover{border-color:color-mix(in srgb,var(--ac) 35%,var(--ln2))}}
 .feat{border:1px solid hsl(var(--h) 85% 55%/.16)}
@@ -657,7 +657,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-width:4px}
 .jcmp.zm{cursor:grab}.jcmp.pan{cursor:grabbing}
 .jcmp .jzl{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
 .jcmp img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
-.jcmp .jbw{position:absolute;inset:0;background:#111;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
+.jcmp .jbw{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--s,50%)) 0 0)}
 .jcmp .jbw img{background:none}
 .jzbtn{position:absolute;right:10px;bottom:10px;z-index:3;min-width:44px;height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/36px Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .jzbtn[hidden]{display:none}
@@ -2406,7 +2406,7 @@ function view(box){
    try{
     const webp=q('fmt').value=='webp',type=webp?'image/webp':'image/png',
      blob=await new Promise(res=>{LOG._te=performance.now();ca.toBlob(res,type,+q('q').value/100)});lastBlob=blob;lastKey=type+'|'+q('q').value;LOG.i('EXPORT','Encoded '+type+' ('+(blob?(blob.size/1048576).toFixed(1)+' MB':'failed')+') in '+Math.round(performance.now()-LOG._te)+' ms');
-    if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext);JOBS.addSrc(file,file.name)}
+    if(blob){const ext=blob.type=='image/webp'?'webp':'png';JOBS.addOut(blob,base(file.name)+'-'+tw+'x'+th+'-esrgan.'+ext);let sb=null;try{sb=new Blob([await file.arrayBuffer()],{type:file.type||'image/png'})}catch(e){}if(!sb){try{sb=await new Promise(r=>{const c1=document.createElement('canvas');c1.width=w0;c1.height=h0;c1.getContext('2d').drawImage(origImg,0,0,w0,h0);c1.toBlob(r,'image/png')})}catch(e){}}JOBS.addSrc(sb||file,file.name)}
    }catch(e){console.warn('Could not attach output to Activity:',e)}
    LOG.i('JOB','Complete in '+Math.round(performance.now()-t0)+' ms'+(LOG.mem()?' | '+LOG.mem():''));JOBS.end(job,'done')}
   catch(e){const cx_=e&&e.message=='Cancelled.';cx_?LOG.w('JOB','Cancelled by user'):LOG.e('JOB','Failed:',e);JOBS.end(job,cx_?'cancelled':'failed',e);say(cx_?'Cancelled.':(e&&e.message||String(e)),!cx_);q('barw').hidden=true}
@@ -2637,14 +2637,14 @@ add({id:'video-background-remove',c:'media',n:'Video background remove',d:'AI re
   const sz=kb(+b.dataset.s||0),ext=(n.split('.').pop()||'file').slice(0,5).toUpperCase();
   const card=`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><small>${sz}</small><a class="jlbbig" href="${u}" download="${n}">${I.dl}<span>Download</span></a></div>`;
   lb.innerHTML=`<div class="jlbbar"><button type="button" class="jlbx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span>${n}<small>${sz}</small></span><a class="jlbdl" href="${u}" download="${n}">${I.dl}<b>Download</b></a></div>
-   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'?`<div class="jcmp${sr?'':' nosplit'}" style="--s:50%"><div class="jzl"><img class="ja" src="${u}" alt="" draggable="false"></div>${sr?`<div class="jbw"><div class="jzl"><img class="jb" src="${sr}" alt="" draggable="false"></div></div><span class="entag l">Before</span><span class="entag r">After</span><div class="jln"><i></i></div>`:''}<button type="button" class="jzbtn" hidden>Reset</button></div>`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
+   <div class="jlbin${k=='txt'?' txt':''}">${k=='img'?`<div class="jcmp${sr?'':' nosplit'}" style="--s:50%"><div class="jzl"><img class="jca" src="${u}" alt="" draggable="false"></div>${sr?`<div class="jbw"><div class="jzl"><img class="jcb" src="${sr}" alt="" draggable="false"></div></div><span class="entag l">Before</span><span class="entag r">After</span><div class="jln"><i></i></div>`:''}<button type="button" class="jzbtn" hidden>Reset</button></div>`:k=='vid'?`<video src="${u}" controls autoplay playsinline loop></video>`:k=='aud'?`<div class="jlbfile"><i class="pvext big">${esc(ext)}</i><b>${n}</b><audio src="${u}" controls autoplay></audio></div>`:k=='txt'?'<pre class="jlbtxt">Loading…</pre>':card}</div>`;
   if(k=='txt')fetch(u).then(r=>r.text()).then(t=>{const pre=lb.querySelector('.jlbtxt');if(pre)pre.textContent=t.length>300000?t.slice(0,300000)+'\n\n… (showing the first 300,000 characters — download for the full file)':t}).catch(()=>{const x=lb.querySelector('.jlbin');if(x){x.classList.remove('txt');x.innerHTML=card}});
   if(k=='img'){
-   const c=lb.querySelector('.jcmp'),A=c.querySelector('.ja'),layers=[...c.querySelectorAll('.jzl')],zb=c.querySelector('.jzbtn');let cur=50,last=50,mode='c',dr=false;
-   const Z={s:1,x:0,y:0},cl=(v,a,b)=>Math.max(a,Math.min(b,v)),maxZ=()=>Math.max(8,A.naturalWidth/Math.max(c.clientWidth,1)*2);
+   const c=lb.querySelector('.jcmp'),A=c.querySelector('.jca'),layers=[...c.querySelectorAll('.jzl')],zb=c.querySelector('.jzbtn');let cur=50,last=50,mode='c',dr=false;
+   const Z={s:1,x:0,y:0},cl=(v,a,b)=>Math.max(a,Math.min(b,v)),maxZ=()=>{const w=c.clientWidth,h=c.clientHeight,r=A.naturalWidth/Math.max(A.naturalHeight,1),dw=Math.max(1,Math.min(w,h*r));return Math.max(8,A.naturalWidth/dw*2)};
    const applyZ=()=>{const w=c.clientWidth,h=c.clientHeight;Z.s=cl(Z.s,1,maxZ());if(Z.s<1.001){Z.s=1;Z.x=Z.y=0}Z.x=cl(Z.x,w-w*Z.s,0);Z.y=cl(Z.y,h-h*Z.s,0);const t=Z.s>1?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';layers.forEach(l=>l.style.transform=t);c.classList.toggle('zm',Z.s>1);zb.hidden=Z.s<=1;zb.textContent=Z.s.toFixed(1).replace('.0','')+'× · Reset'};
    const zoomAt=(cx,cy,ns)=>{const r=c.getBoundingClientRect(),px=cx-r.left,py=cy-r.top;ns=cl(ns,1,maxZ());Z.x=px-(px-Z.x)*ns/Z.s;Z.y=py-(py-Z.y)*ns/Z.s;Z.s=ns;applyZ()};
-   const fit=()=>{if(!A.naturalWidth)return;const r=A.naturalWidth/A.naturalHeight,h=lb.querySelector('.jlbin'),w=Math.min(h.clientWidth,(h.clientHeight-30)*r);c.style.aspectRatio='auto';c.style.width=w+'px';c.style.height=(w/r)+'px';applyZ()};
+   const fit=()=>{if(!A.naturalWidth)return;const h=lb.querySelector('.jlbin'),st=getComputedStyle(h),w=h.clientWidth-(parseFloat(st.paddingLeft)||0)-(parseFloat(st.paddingRight)||0),hh=h.clientHeight-(parseFloat(st.paddingTop)||0)-(parseFloat(st.paddingBottom)||0);c.style.aspectRatio='auto';c.style.width=Math.max(50,w)+'px';c.style.height=Math.max(50,hh)+'px';applyZ()};
    A.onload=fit;if(A.complete)fit();const rs=()=>fit();addEventListener('resize',rs);lb.addEventListener('close',()=>removeEventListener('resize',rs),{once:true});
    const set=v=>{cur=cl(v,0,100);c.style.setProperty('--s',cur+'%')},mv=e=>{if(mode!='c'||!sr)return;const r=c.getBoundingClientRect();last=(e.clientX-r.left)/r.width*100;set(last)};
    zb.onpointerdown=e=>e.stopPropagation();zb.onclick=e=>{e.stopPropagation();Z.s=1;applyZ()};

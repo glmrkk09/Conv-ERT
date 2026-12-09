@@ -144,13 +144,37 @@ Related projects: [SPAN architecture](https://github.com/hongyuanyu/SPAN), [LSDI
 
 #### 🖼️ Examples
 
-Before and after results from AI Upscale. Click an image to open it full size.
+Before and after results from AI Upscale. Tap an image to open it full size.
 
-| Model | Before | After |
-|---|:--:|:--:|
-| Real-ESRGAN General x4v3 (anime art) | <img src="examples/before-Real-ESRGAN_General_x4v3.png" width="260"> | <img src="examples/1after-Real-ESRGAN_General_x4v3.png" width="260"> |
-| Real-ESRGAN General x4v3 (photo) | <img src="examples/1before-Real-ESRGAN_General_x4v3.jpg" width="260"> | <img src="examples/after-Real-ESRGAN_General_x4v3.png" width="260"> |
-| 4x Rybu (anime art) | <img src="examples/before-4k_rybu.jpg" width="260"> | <img src="examples/after-4x_Rybu.png" width="260"> |
+**Real-ESRGAN General x4v3 · anime art**
+
+Before
+
+<a href="examples/before-Real-ESRGAN_General_x4v3.png"><img src="examples/before-Real-ESRGAN_General_x4v3.png" width="640" alt="Before: Real-ESRGAN General x4v3 · anime art"></a>
+
+After
+
+<a href="examples/1after-Real-ESRGAN_General_x4v3.png"><img src="examples/1after-Real-ESRGAN_General_x4v3.png" width="640" alt="After: Real-ESRGAN General x4v3 · anime art"></a>
+
+**Real-ESRGAN General x4v3 · photo**
+
+Before
+
+<a href="examples/1before-Real-ESRGAN_General_x4v3.jpg"><img src="examples/1before-Real-ESRGAN_General_x4v3.jpg" width="640" alt="Before: Real-ESRGAN General x4v3 · photo"></a>
+
+After
+
+<a href="examples/after-Real-ESRGAN_General_x4v3.png"><img src="examples/after-Real-ESRGAN_General_x4v3.png" width="640" alt="After: Real-ESRGAN General x4v3 · photo"></a>
+
+**4x Rybu · anime art**
+
+Before
+
+<a href="examples/before-4k_rybu.jpg"><img src="examples/before-4k_rybu.jpg" width="640" alt="Before: 4x Rybu · anime art"></a>
+
+After
+
+<a href="examples/after-4x_Rybu.png"><img src="examples/after-4x_Rybu.png" width="640" alt="After: 4x Rybu · anime art"></a>
 
 ### 3. Video background remove
 

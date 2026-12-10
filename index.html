@@ -147,7 +147,7 @@ dialog.sheet button:disabled{opacity:.4}
 .lines i{flex:none;font-style:normal;color:var(--mu);font-variant-numeric:tabular-nums}.lines button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 18%,transparent)}
 .tl{position:relative;height:72px;margin:16px 12px 6px;border-radius:12px;background:var(--bg);border:1px solid var(--ln);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 .tl canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:11px;margin:0!important;max-height:none!important;background:none!important;display:block}
-.trim{margin-top:18px}.trim video{display:block;max-width:100%;max-height:42vh;margin:0 auto 6px;border-radius:14px;background:#000}.trim .row{align-items:center}.trim .tli{flex:1 1 100%}
+.vwrap{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto 6px;overflow:hidden;border-radius:14px;background:#000}.vwrap.crop{cursor:grab;touch-action:none;box-shadow:0 0 0 2px var(--ac,#ff8a3d)}.vwrap.crop:active{cursor:grabbing}.trim .vwrap video{margin:0}.trim{margin-top:18px}.trim video{display:block;max-width:100%;max-height:42vh;margin:0 auto 6px;border-radius:14px;background:#000}.trim .row{align-items:center}.trim .tli{flex:1 1 100%}
 .tld{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.62);pointer-events:none;border-radius:11px}
 .tls{position:absolute;top:-3px;bottom:-3px;border-top:3px solid var(--ac);border-bottom:3px solid var(--ac);box-sizing:border-box;pointer-events:none}
 .tlh{position:absolute;top:-3px;bottom:-3px;width:22px;margin-left:-11px;background:var(--ac);border-radius:7px;cursor:ew-resize;touch-action:none;display:grid;place-items:center}
@@ -882,12 +882,77 @@ function gifEnc(fr,w,h,d){const o=[],p=b=>o.push(b),w16=n=>{p(n&255);p(n>>8&255)
  for(const ix of fr){p(0x21);p(0xF9);p(4);p(0);w16(d);p(0);p(0);p(0x2C);w16(0);w16(0);w16(w);w16(h);p(0);p(8);
   const z=lzw(ix);for(let i=0;i<z.length;i+=255){const c=z.slice(i,i+255);p(c.length);c.forEach(v=>p(v))}p(0)}
  p(0x3B);return new Uint8Array(o)}
+/* Fast path: demux with mp4box and decode with the hardware VideoDecoder instead of seeking a <video> element once per frame (seeking costs a full decode round trip per frame and was the bottleneck). Returns false if it can't be used, so the caller falls back to the seek loop. */
+async function fastFrames(file,v,ss,dur,sp,fps,w,h,x,c,ve,getErr,tick,cr){
+ if(!window.VideoDecoder||file.size>1.2e9)return false;
+ try{await load(CDN+'mp4box@0.5.2/dist/mp4box.all.min.js')}catch(e){return false}
+ if(!window.MP4Box)return false;
+ const mp=MP4Box.createFile();let info=null,samples=[],bad=false;
+ mp.onError=()=>{bad=true};mp.onReady=i=>{info=i};
+ mp.onSamples=(id,u,ss2)=>{for(const s of ss2)samples.push(s)};
+ const ab=await file.arrayBuffer();ab.fileStart=0;mp.appendBuffer(ab);mp.flush();
+ const tr=info&&info.videoTracks[0];if(bad||!tr)return false;
+ const cd=tr.codec;if(!/^(avc1|avc3|hvc1|hev1|vp09|av01)/.test(cd))return false;
+ let desc;const trak=mp.getTrackById(tr.id);
+ for(const e of trak.mdia.minf.stbl.stsd.entries){const b=e.avcC||e.hvcC||e.av1C;if(b){const d=new DataStream(undefined,0,DataStream.BIG_ENDIAN);b.write(d);desc=new Uint8Array(d.buffer,8)}}
+ if(/^(avc|hvc|hev)/.test(cd)&&!desc)return false;
+ const dcfg={codec:cd,codedWidth:tr.video.width,codedHeight:tr.video.height};if(desc)dcfg.description=desc;
+ try{if(!(await VideoDecoder.isConfigSupported(dcfg)).supported)return false}catch(e){return false}
+ mp.setExtractionOptions(tr.id,null,{nbSamples:2000});mp.start();mp.flush();
+ if(!samples.length||samples.length<tr.nb_samples*.99)return false;
+ samples.sort((a,b)=>a.dts-b.dts);
+ const ts=samples[0].timescale;let base=Infinity;for(const s of samples)if(s.cts<base)base=s.cts;
+ const T=s=>(s.cts-base)/ts,endT=ss+dur*sp+.001;
+ /* start at the keyframe at or before the first needed frame; stop after the last needed one */
+ let j=0,bj=-1;for(let k=0;k<samples.length;k++){const t=T(samples[k]);if(t<=ss&&t>bj){bj=t;j=k}}
+ while(j>0&&!samples[j].is_sync)j--;
+ let last=j;for(let k=j;k<samples.length;k++)if(T(samples[k])<=endT)last=k;
+ /* orientation: the <video> element applies rotation metadata, the decoder does not */
+ const m=tr.matrix||[65536,0,0,0,65536,0,0,0,1<<30];
+ const rot=((Math.round(Math.atan2(m[1],m[0])*180/Math.PI/90)*90)%360+360)%360;
+ if(cr&&rot)return false;
+ const total=Math.max(1,Math.round(dur*fps)),srcT=i=>ss+i/fps*sp,dtime=1e6/fps;
+ const q=[];let derr=null,done=false,wake=null,flushed=false;const ping=()=>{if(wake){const f=wake;wake=null;f()}};
+ const dec=new VideoDecoder({output:f=>{q.push(f);ping()},error:e=>{derr=e;ping()}});
+ dec.configure(dcfg);
+ let si=j,i=0,prev=null,drawn=null,checked=false;
+ const cleanup=()=>{try{dec.close()}catch(e){}for(const f of q)f.close();q.length=0;if(prev){prev.close();prev=null}};
+ const emit=async f=>{
+  while(ve.encodeQueueSize>8&&!getErr())await new Promise(r=>{ve.ondequeue=()=>{ve.ondequeue=null;r()};setTimeout(r,20)});
+  if(getErr())throw getErr();
+  const t=Math.round(i/fps*1e6);let vf;
+  if(!rot&&!cr&&f.displayWidth==w&&f.displayHeight==h)vf=new VideoFrame(f,{timestamp:t,duration:dtime});
+  else{if(drawn!==f&&cr){const fx=f.displayWidth/v.videoWidth,fy=f.displayHeight/v.videoHeight;x.drawImage(f,cr.sx*fx,cr.sy*fy,cr.sw*fx,cr.sh*fy,0,0,w,h);drawn=f}
+   if(drawn!==f){x.save();x.translate(w/2,h/2);x.rotate(rot*Math.PI/180);const sw=rot%180?h:w,sh=rot%180?w:h;x.drawImage(f,-sw/2,-sh/2,sw,sh);x.restore();drawn=f}
+   vf=new VideoFrame(c,{timestamp:t,duration:dtime})}
+  ve.encode(vf,{keyFrame:i%(fps*2)==0});vf.close();
+  if(i%8==0||i==total-1)tick(i,total);
+  i++};
+ try{
+  while(i<total){
+   if(JOBS.dead())throw new Error('Cancelled.');
+   while(si<=last&&dec.decodeQueueSize<16&&q.length<10){const s=samples[si++];dec.decode(new EncodedVideoChunk({type:s.is_sync?'key':'delta',timestamp:Math.round(T(s)*1e6),duration:Math.round(s.duration*1e6/ts),data:s.data}))}
+   if(si>last&&!flushed){flushed=true;dec.flush().then(()=>{done=true;ping()},e=>{derr=derr||e;done=true;ping()})}
+   if(q.length){
+    const cur=q.shift();
+    if(!checked){checked=true;const land=cur.displayWidth>=cur.displayHeight,vl=v.videoWidth>=v.videoHeight;if(cur.displayWidth!=cur.displayHeight&&v.videoWidth!=v.videoHeight&&((rot%180==90)==(land==vl))){cur.close();throw new Error('__nofast')}}
+    if(!prev){prev=cur;continue}
+    const mid=(prev.timestamp+cur.timestamp)/2e6;
+    while(i<total&&srcT(i)<mid)await emit(prev);
+    prev.close();prev=cur;drawn=null;continue}
+   if(derr)throw derr;
+   if(done)break;
+   await new Promise(r=>{wake=r;setTimeout(r,50)})}
+  while(i<total&&prev)await emit(prev);
+  if(i<total&&!prev)throw new Error('__nofast');
+ }finally{cleanup()}
+ return true}
 async function mp4Fast(v,x,c,w,h,ss,sp,dur,o,file,seek){
  await load(CDN+'mp4-muxer@5/build/mp4-muxer.js');
  const hevc=o.vc=='hevc',fps=+(o.fps||30),q=+(o.q||28),bps=Math.round(Math.min(4e7,Math.max(12e4,w*h*fps*.12*(hevc?.6:1)*Math.pow(.88,q-16))));
  /* HEVC (H.265) reaches the same quality as H.264 at roughly 40% less bitrate, so the target bitrate is scaled down for it */
  const cands=hevc?(w*h>2.1e6?['hvc1.1.6.L153.B0','hvc1.1.6.L150.B0','hvc1.1.6.L123.B0']:['hvc1.1.6.L120.B0','hvc1.1.6.L123.B0','hvc1.1.6.L93.B0','hev1.1.6.L120.B0']):(w*h>2.1e6?['avc1.640033']:['avc1.640028','avc1.4d0028','avc1.42001f']);
- let vc=null;for(const cd of cands){const cfg={codec:cd,width:w,height:h,bitrate:bps,framerate:fps};try{if((await VideoEncoder.isConfigSupported(cfg)).supported){vc=cfg;break}}catch(e){}}
+ let vc=null;for(const cd of cands){const cfg={codec:cd,width:w,height:h,bitrate:bps,framerate:fps,latencyMode:'realtime'};try{if((await VideoEncoder.isConfigSupported(cfg)).supported){vc=cfg;break}}catch(e){}}
  if(!vc)return null;
  LOG.i('VIDEO','Encoding with '+vc.codec+' at '+Math.round(bps/1000)+' kbps, '+w+'x'+h+' @ '+fps+' fps');
  let audio=null;
@@ -909,25 +974,33 @@ async function mp4Fast(v,x,c,w,h,ss,sp,dur,o,file,seek){
     ~23fps clip silently capped out around 23fps). Seeking per-frame guarantees the
     requested frame count, including duplicating source frames when fps is raised. */
  const total=Math.max(1,Math.round(dur*fps)),srcDur=v.duration||(ss+dur);
- for(let i=0;i<total;i++){
+ let fastOk=false;
+ if(!o._slow){try{fastOk=await fastFrames(file,v,ss,dur,sp,fps,w,h,x,c,ve,()=>err,(i,n)=>status((i+1)/n,`Encoding frame ${i+1}/${n} (${Math.round((i+1)/n*100)}%) at ${Math.round(bps/1000)} kbps. Keep this tab open.`),o._cr)}
+  catch(e){if(e&&e.message=='Cancelled.')throw e;console.warn('Fast decode failed, using seek fallback',e);try{ve.close()}catch(_){}return mp4Fast(v,x,c,w,h,ss,sp,dur,{...o,_slow:1},file,seek)}
+  if(!fastOk&&!o._slow){/* nothing was encoded yet, carry on with the seek loop below */}}
+ for(let i=0;i<(fastOk?0:total);i++){
   if(err)break;
   const r=i/fps,srcT=Math.min(ss+r*sp,Math.max(ss,srcDur-1/fps));
   await seek(srcT);
   if(ve.encodeQueueSize>=25)await new Promise(res=>setTimeout(res,10));
-  x.drawImage(v,0,0,w,h);
+  drawCrop(x,v,w,h,o._cr);
   const f=new VideoFrame(c,{timestamp:Math.round(r*1e6),duration:Math.round(1e6/fps)});
   ve.encode(f,{keyFrame:i%(fps*2)==0});f.close();
   const p=(i+1)/total;status(p,`Encoding frame ${i+1}/${total} (${Math.round(p*100)}%) at ${Math.round(bps/1000)} kbps. Keep this tab open.`)}
  if(err)throw err;await ve.flush();ve.close();mx.finalize();
  return new Blob([tg.buffer],{type:'video/mp4'})}
+const drawCrop=(x,src,w,h,cr)=>cr?x.drawImage(src,cr.sx,cr.sy,cr.sw,cr.sh,0,0,w,h):x.drawImage(src,0,0,w,h);
 async function vvid(file,o,fmt){
  const v=document.createElement('video'),url=URL.createObjectURL(file);v.playsInline=true;v.preload='auto';v.src=url;
  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('This browser cannot read that video format.'))});
  const ss=+(o.ss||0),sp=+(o.sp||1),dur=Math.max(.1,Math.min(+o.t||1e9,(v.duration||1e9)-ss));
- let w=v.videoWidth,h=v.videoHeight;if(o.h&&+o.h<h){w=Math.round(w*o.h/h);h=+o.h}w&=~1;h&=~1;
+ const vw0=v.videoWidth,vh0=v.videoHeight;let cr=null;
+ if(o.ar){const [a,b]=o.ar.split(':').map(Number),R=a/b;let sw=vw0,sh=vh0;if(vw0/vh0>R)sw=Math.round(vh0*R);else sh=Math.round(vw0/R);
+  const gp=z=>(z!=null&&z!==''&&!isNaN(+z))?Math.min(1,Math.max(0,+z)):.5;cr={sx:Math.round((vw0-sw)*gp(o.px)),sy:Math.round((vh0-sh)*gp(o.py)),sw,sh};o._cr=cr}
+ let w=cr?cr.sw:vw0,h=cr?cr.sh:vh0;if(o.h&&+o.h<h){w=Math.round(w*o.h/h);h=+o.h}w&=~1;h&=~1;
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),seek=tm=>new Promise(ok=>{v.onseeked=ok;v.currentTime=tm});
  if(fmt=='gif'){const fps=+(o.fps||12),n=Math.min(400,Math.max(1,Math.floor(dur/sp*fps))),fr=[];
-  for(let i=0;i<n;i++){await seek(ss+i*sp/fps);x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data,ix=new Uint8Array(w*h),q=a=>Math.min(5,Math.max(0,Math.round(a/51)));
+  for(let i=0;i<n;i++){await seek(ss+i*sp/fps);drawCrop(x,v,w,h,cr);const d=x.getImageData(0,0,w,h).data,ix=new Uint8Array(w*h),q=a=>Math.min(5,Math.max(0,Math.round(a/51)));
    for(let p=0,j=0;p<d.length;p+=4,j++){const b=(BAY[((j/w|0)&3)*4+((j%w)&3)]/16-.5)*40;ix[j]=q(d[p]+b)*36+q(d[p+1]+b)*6+q(d[p+2]+b)}
    fr.push(ix);status(i/n,`Frame ${i+1} of ${n}`)}
   URL.revokeObjectURL(url);return new Blob([gifEnc(fr,w,h,Math.max(2,Math.round(100/fps)))],{type:'image/gif'})}
@@ -940,7 +1013,7 @@ async function vvid(file,o,fmt){
  const bps=Math.round(Math.min(4e7,Math.max(15e4,w*h*fps*.15*Math.pow(.88,(+o.q||28)-16))));
  const blob=await record(stream,mime,{videoBitsPerSecond:bps,audioBitsPerSecond:(parseInt(o.ab)||128)*1000,bitsPerSecond:bps+(parseInt(o.ab)||128)*1000},async()=>{
   await seek(ss);v.playbackRate=sp;if(ac)await ac.resume();await v.play();
-  await new Promise(ok=>{v.onended=ok;const tick=()=>{x.drawImage(v,0,0,w,h);const p=Math.min(1,(v.currentTime-ss)/dur);status(p,`Converting in real time: ${Math.round(p*100)}%. Keep this tab open.`);if(v.ended||v.currentTime-ss>=dur)ok();else requestAnimationFrame(tick)};tick()});v.pause()});
+  await new Promise(ok=>{v.onended=ok;const tick=()=>{drawCrop(x,v,w,h,cr);const p=Math.min(1,(v.currentTime-ss)/dur);status(p,`Converting in real time: ${Math.round(p*100)}%. Keep this tab open.`);if(v.ended||v.currentTime-ss>=dur)ok();else requestAnimationFrame(tick)};tick()});v.pause()});
  URL.revokeObjectURL(url);if(ac)ac.close();return blob}
 function wav(pcm,sr){const n=pcm[0].length,c=pcm.length,d=new DataView(new ArrayBuffer(44+n*c*2)),s=(p,t)=>[...t].forEach((ch,i)=>d.setUint8(p+i,ch.charCodeAt(0)));
  s(0,'RIFF');d.setUint32(4,36+n*c*2,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,c,true);d.setUint32(24,sr,true);d.setUint32(28,sr*c*2,true);d.setUint16(32,c*2,true);d.setUint16(34,16,true);s(36,'data');d.setUint32(40,n*c*2,true);
@@ -1001,6 +1074,162 @@ function pdfLines(words){
   else rows.push({y:w.y,n:1,items:[w]})}
  rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x));return rows}
 const pdfLineText=row=>{let s='',end=null;for(const w of row.items){if(end!=null)s+=(w.x-end)>(w.h||10)*1.2?'    ':' ';s+=w.s;end=w.x+(w.w||w.s.length*6)}return s.trim()};
+/* ---- EPUB 3 builder (opens in Kindle via Send to Kindle, Apple Books, Kobo, etc.) ---- */
+const xe=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function buildEpub({title,author,lang,chapters,cover,images,vertical}){
+ await load(CDN+'fflate@0.8.2/umd/index.js');
+ const enc=new TextEncoder(),id='urn:uuid:'+(crypto.randomUUID?crypto.randomUUID():String(Date.now())),L=lang||'en';
+ const css='body{font-family:serif;line-height:1.6;margin:0 .5em}p{margin:0 0 .8em;text-align:left}h1,h2{font-family:sans-serif;line-height:1.3}h1{margin:1em 0 .8em}h2{margin:1.2em 0 .6em}.fig{text-align:center;margin:0;page-break-before:always;page-break-after:always}.fig img{max-width:100%;max-height:100%}'
+  +(vertical?'html{writing-mode:vertical-rl;-epub-writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl}p{margin:0;text-indent:1em;text-align:justify}h1,h2{margin:0 0 0 1em}':'');
+ const xh=(t,b)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xe(L)}" xml:lang="${xe(L)}"><head><meta charset="utf-8"/><title>${xe(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${b}</body></html>`;
+ const F={};
+ F['mimetype']=[enc.encode('application/epub+zip'),{level:0}];
+ F['META-INF/container.xml']=enc.encode('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+ F['OEBPS/style.css']=enc.encode(css);
+ let man='<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>',spine='',nav='',ncx='';
+ if(cover){F['OEBPS/cover.jpg']=[cover,{level:0}];man+='<item id="cover-image" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>'}
+ (images||[]).forEach((im,i)=>{F['OEBPS/images/'+im.name]=[im.data,{level:0}];man+=`<item id="im${i}" href="images/${im.name}" media-type="image/jpeg"/>`});
+ chapters.forEach((c,i)=>{const fn=`ch${i+1}.xhtml`;F['OEBPS/'+fn]=enc.encode(xh(c.title,c.html));
+  man+=`<item id="c${i+1}" href="${fn}" media-type="application/xhtml+xml"/>`;spine+=`<itemref idref="c${i+1}"/>`;
+  nav+=`<li><a href="${fn}">${xe(c.title)}</a></li>`;
+  ncx+=`<navPoint id="n${i+1}" playOrder="${i+1}"><navLabel><text>${xe(c.title)}</text></navLabel><content src="${fn}"/></navPoint>`});
+ F['OEBPS/nav.xhtml']=enc.encode(xh('Contents',`<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${nav}</ol></nav>`));
+ F['OEBPS/toc.ncx']=enc.encode(`<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${xe(id)}"/><meta name="dtb:depth" content="1"/></head><docTitle><text>${xe(title)}</text></docTitle><navMap>${ncx}</navMap></ncx>`);
+ F['OEBPS/content.opf']=enc.encode(`<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bid">${xe(id)}</dc:identifier><dc:title>${xe(title)}</dc:title><dc:creator>${xe(author||'Unknown')}</dc:creator><dc:language>${xe(L)}</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/,'Z')}</meta>${cover?'<meta name="cover" content="cover-image"/>':''}</metadata><manifest>${man}</manifest><spine toc="ncx"${vertical?' page-progression-direction="rtl"':''}>${spine}</spine></package>`);
+ return new Blob([fflate.zipSync(F)],{type:'application/epub+zip'})}
+/* turn plain paragraphs into chapters: a line like "Chapter 3" or "PART II" starts a new one */
+function textChapters(txt,title){
+ const paras=txt.replace(/\r/g,'').split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean),ch=[];let cur=null;
+ for(const p of paras){if(HEADRE.test(p)&&p.length<70&&!/[.。!?！？]$/.test(p)){cur={title:p,html:`<h1>${xe(p)}</h1>`};ch.push(cur)}
+  else{if(!cur){cur={title:title,html:`<h1>${xe(title)}</h1>`};ch.push(cur)}cur.html+=`<p>${xe(p)}</p>`}}
+ return ch.length?ch:[{title,html:`<h1>${xe(title)}</h1>`}]}
+/* ---- PDF to EPUB: works with horizontal and vertical (Japanese) text, multi-column pages, scans (OCR), and illustration pages ---- */
+const HEADRE=/^(chapter|part|book|prologue|epilogue|interlude|afterword|foreword|preface|introduction|prólogo|epílogo|capítulo|chapitre|kapitel)\b|^第\s*[0-9０-９一二三四五六七八九十百千零〇]+\s*[章話话节節巻卷幕部篇回]|^(プロローグ|エピローグ|あとがき|序章|終章|终章|序幕|后记|後記|前言|目次|目录|서장|프롤로그|에필로그)\s*$/i;
+const CJKRE=/[\u3000-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/,isCJK=c=>!!c&&CJKRE.test(c),TERM=/[.!?。！？…:;"”’)」』）】]$/;
+const joinLines=(a,b)=>!a?b:(isCJK(a.slice(-1))||isCJK(b[0]))?a+b:(/[A-Za-z]-$/.test(a)&&/^[a-z]/.test(b))?a.slice(0,-1)+b:a+' '+b;
+const tidyCJK=t=>t.replace(/([\u3000-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF])\s+(?=[\u3000-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF])/g,'$1').replace(/\s+/g,' ').trim();
+const BRKRE=/^(chapter|part|book)\s+(\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|final)\b|^(prologue|epilogue|interlude|afterword|appendix|final chapter)\b|^第\s*\S{1,4}\s*[章話话節节巻卷幕部篇回]/i;
+/* garbage from OCR of artwork (speech bubbles, logos) is full of stray symbols and low-confidence words */
+const pgNoisy=(txt,conf)=>{const tk=txt.split(/\s+/).filter(Boolean);if(tk.length<12)return conf!=null&&conf<55&&tk.length>0;const bad=tk.filter(t=>/[\\|{}<>=~©®§€£¢^_\[\]]/.test(t)).length;return bad/tk.length>.06||(conf!=null&&conf<65)};
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+function pgSplitCols(items,W){
+ if(items.length<20)return[items];
+ const bins=Math.ceil(W/4),cov=new Uint16Array(bins+3);
+ for(const i of items){const a=Math.max(0,Math.floor(i.x/4)),b=Math.min(bins,Math.ceil((i.x+i.w)/4));for(let j=a;j<=b;j++)cov[j]++}
+ let best=0,bs=-1,run=0,rs=0;
+ for(let j=Math.floor(bins*.3);j<=Math.ceil(bins*.7);j++){if(cov[j]==0){if(!run)rs=j;run++;if(run>best){best=run;bs=rs}}else run=0}
+ if(best<4)return[items];
+ const cut=(bs+best/2)*4,L=items.filter(i=>i.x+i.w/2<cut),R=items.filter(i=>i.x+i.w/2>=cut);
+ if(L.length<items.length*.25||R.length<items.length*.25)return[items];
+ return[L,R]}
+function pgRows(items){
+ const sorted=[...items].sort((a,b)=>a.y-b.y),rows=[];
+ for(const w of sorted){const last=rows[rows.length-1];
+  if(last&&Math.abs(w.y-last.y)<Math.max(4,w.h*.55)){last.items.push(w);last.y=(last.y*last.n+w.y)/(last.n+1);last.n++}
+  else rows.push({y:w.y,n:1,items:[w]})}
+ return rows.map(r=>{r.items.sort((a,b)=>a.x-b.x);let s='',end=null;
+  for(const w of r.items){if(end!=null){const gap=w.x-end;if(gap>w.h*.15&&!/\s$/.test(s)&&!/^\s/.test(w.s)&&!(isCJK(s.slice(-1))&&isCJK(w.s[0])))s+=' '}s+=w.s;end=w.x+w.w}
+  return{t:s.replace(/\s+/g,' ').trim(),y:r.y,h:Math.max(...r.items.map(i=>i.h)),x:r.items[0].x,r:Math.max(...r.items.map(i=>i.x+i.w))}}).filter(r=>r.t)}
+function pgVertical(items){
+ const sz=med(items.map(i=>i.h))||10,cols=[];
+ for(const it of [...items].sort((a,b)=>b.x-a.x)){const c=cols[cols.length-1];if(c&&Math.abs(c.x-it.x)<sz*.6)c.items.push(it);else cols.push({x:it.x,items:[it]})}
+ const out=cols.map(c=>{c.items.sort((a,b)=>a.y-b.y);return{t:c.items.map(i=>i.s).join('').replace(/\s+/g,' ').trim(),top:c.items[0].y,h:Math.max(...c.items.map(i=>i.h))}}).filter(c=>c.t);
+ const ref=out.length?Math.min(...out.map(c=>c.top)):0;
+ out.forEach(c=>c.ind=c.top-ref>sz*.7);return out}
+async function pdfToEpub(doc,idx,f,o,say){
+ const OPS=pdfjsLib.OPS,mode=o.ei||'ill',ocr={},raw=[],imgs=[];
+ const render=async(page,maxW)=>{const v0=page.getViewport({scale:1}),sc=Math.min(3,Math.max(.4,maxW/v0.width)),vp=page.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await page.render({canvasContext:x,viewport:vp}).promise;
+  const t=document.createElement('canvas');t.width=t.height=24;const tx=t.getContext('2d');tx.drawImage(c,0,0,24,24);const d=tx.getImageData(0,0,24,24).data;let lo=255,hi=0;for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]+d[i+2])/3;if(l<lo)lo=l;if(l>hi)hi=l}
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));c.width=c.height=0;return{d:new Uint8Array(await b.arrayBuffer()),blank:hi-lo<22}};
+ for(let k=0;k<idx.length;k++){
+  if(JOBS.dead())throw new Error('Cancelled.');
+  const pg=idx[k]+1,page=await doc.getPage(pg),vp=page.getViewport({scale:1}),P={pg,H:vp.height};
+  say(k/idx.length*.92,`Reading page ${pg} (${k+1} of ${idx.length})...`);
+  if(mode=='all'){const r=await render(page,1100);if(!r.blank)P.img=r.d;raw.push(P);continue}
+  const tc=await page.getTextContent(),st=tc.styles||{};
+  const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const t=i.transform;return{s:i.str,x:t[4],y:vp.height-t[5],w:i.width||0,h:Math.max(Math.hypot(t[2],t[3]),Math.hypot(t[0],t[1]))||10,v:!!(st[i.fontName]&&st[i.fontName].vertical)}});
+  if(items.length){
+   const nv=items.filter(i=>i.v).length;P.src='n';
+   if(o.edir=='v'?true:o.edir=='h'?false:nv>items.length/2){P.vert=true;P.vcols=pgVertical(items);P.chars=P.vcols.reduce((a,c)=>a+c.t.length,0)}
+   else{P.cols=pgSplitCols(items,vp.width).map(c=>pgRows(c));P.W=vp.width;P.chars=P.cols.reduce((a,c)=>a+c.reduce((b,r)=>b+r.t.length,0),0)}
+  }else{
+   P.src='o';
+   try{const lang=o.eocr||'eng';
+    if(!ocr.w||ocr.l!=lang){if(ocr.w)await ocr.w.terminate();await load(CDN+'tesseract.js@5.1.1/dist/tesseract.min.js');
+     ocr.w=await Tesseract.createWorker(lang,1,{logger:m=>{if(m.status=='recognizing text')say((k+m.progress)/idx.length*.92,`Reading scanned page ${pg}... ${Math.round(m.progress*100)}%`);else if(/load|init/.test(m.status))say(k/idx.length*.92,'Preparing the text reader (first time downloads the language)...')}});ocr.l=lang;
+     if(/vert/.test(lang))await ocr.w.setParameters({tessedit_pageseg_mode:'5'})}
+    const v2=page.getViewport({scale:2}),c=document.createElement('canvas');c.width=v2.width;c.height=v2.height;const cx=c.getContext('2d');await page.render({canvasContext:cx,viewport:v2}).promise;
+    /* light text on a dark page reads badly: flip it to dark on light before OCR */
+    {const t=document.createElement('canvas');t.width=t.height=32;const tx=t.getContext('2d');tx.drawImage(c,0,0,32,32);const d=tx.getImageData(0,0,32,32).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=(d[i]+d[i+1]+d[i+2])/3;
+     if(sum/(d.length/4)<110){cx.globalCompositeOperation='difference';cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.globalCompositeOperation='source-over'}}
+    const r=await ocr.w.recognize(c);c.width=c.height=0;P.conf=r.data.confidence;
+    if(/vert/.test(lang)){
+     P.paras=(r.data.paragraphs||[]).map(p=>{const hs=(p.lines||[]).map(l=>l.bbox.y1-l.bbox.y0);return{t:tidyCJK(p.text.replace(/\s*\n\s*/g,' ')),h:med(hs),n:(p.lines||[]).length||1}}).filter(p=>p.t&&!/^\d{1,4}$/.test(p.t));
+     P.chars=P.paras.reduce((a,p)=>a+p.t.length,0)}
+    else{const rows=(r.data.lines||[]).map(l=>({t:tidyCJK(l.text),y:l.bbox.y0,h:l.bbox.y1-l.bbox.y0,x:l.bbox.x0,r:l.bbox.x1})).filter(l=>l.t);
+     P.cols=[rows];P.W=v2.width;P.H=v2.height;P.chars=rows.reduce((a,l)=>a+l.t.length,0)}
+   }catch(e){if(e&&e.message=='Cancelled.')throw e;console.warn('OCR failed',e);P.paras=[];P.chars=0}
+  }
+  const ptxt=P.cols?P.cols.map(c=>c.map(r=>r.t).join(' ')).join(' '):P.vcols?P.vcols.map(c=>c.t).join(' '):(P.paras||[]).map(p=>p.t).join(' ');
+  P.noisy=pgNoisy(ptxt,P.conf);
+  if(mode=='ill'&&(P.chars<80||P.noisy)){let has=P.src=='o';
+   if(!has){try{const ol=await page.getOperatorList();has=ol.fnArray.some(fn=>fn==OPS.paintImageXObject||fn==OPS.paintInlineImageXObject||fn==OPS.paintJpegXObject||fn==OPS.paintImageMaskXObject)}catch(e){}}
+   if(has){const r=await render(page,1100);if(!r.blank)P.img=r.d;if(P.noisy&&!r.blank){P.cols=null;P.vcols=null;P.paras=[];P.chars=0}}}
+  raw.push(P)}
+ if(ocr.w)await ocr.w.terminate();
+ /* drop repeating headers/footers and bare page numbers (horizontal pages) */
+ const nH=raw.filter(p=>p.cols).length,cnt={},key=t=>t.replace(/\d+/g,'#');
+ const edge=(r,H)=>r.y<H*.07||r.y>H*.93;
+ raw.forEach(p=>p.cols&&p.cols.forEach(c=>c.forEach(r=>{if(edge(r,p.H))cnt[key(r.t)]=(cnt[key(r.t)]||0)+1})));
+ raw.forEach(p=>{if(p.cols)p.cols=p.cols.map(c=>c.filter(r=>!(edge(r,p.H)&&(/^\d{1,4}$/.test(r.t)||cnt[key(r.t)]>=Math.max(3,nH*.25)))))});
+ /* rows -> paragraphs */
+ const paraFromRows=(rows)=>{const out=[];if(!rows.length)return out;const gaps=[];for(let i=1;i<rows.length;i++)gaps.push(rows[i].y-rows[i-1].y);const pitch=med(gaps),mr=Math.max(...rows.map(r=>r.r)),mx=Math.min(...rows.map(r=>r.x));let para=null;
+  rows.forEach((r,i)=>{const pv=rows[i-1];
+   const brk=!para||BRKRE.test(r.t)||(pitch&&(r.y-pv.y)>pitch*1.45)||(pv.r<mr*(isCJK(r.t[0])?.92:.8)&&TERM.test(pv.t)&&(isCJK(r.t[0])||/^[A-Z“"‘'(\d]/.test(r.t)))||(TERM.test(pv.t)&&r.x-mx>r.h*.8&&pv.x-mx<=r.h*.3);
+   if(brk){para={t:r.t,h:r.h,n:1};out.push(para)}else{para.t=joinLines(para.t,r.t);para.h=Math.max(para.h,r.h);para.n++}});
+  return out};
+ raw.forEach(p=>{if(p.cols)p.paras=p.cols.flatMap(paraFromRows);
+  else if(p.vcols){p.paras=[];let cur=null;for(const c of p.vcols){if(!cur||c.ind){cur={t:c.t,h:c.h,n:1};p.paras.push(cur)}else{cur.t=cur.t+c.t;cur.n++;cur.h=Math.max(cur.h,c.h)}}}});
+ const bodyN=med(raw.filter(p=>p.src=='n').flatMap(p=>(p.paras||[]).map(q=>q.h))),bodyO=med(raw.filter(p=>p.src=='o').flatMap(p=>(p.paras||[]).map(q=>q.h)));
+ /* paragraphs -> blocks (headings, text, images) */
+ const blocks=[];let vertical=false,sample='';
+ for(const p of raw){
+  if(p.vert)vertical=true;
+  const body=p.src=='o'?bodyO:bodyN;
+  for(const q of (p.paras||[])){
+   if(p.img&&!(q.n<=2&&q.t.length<100&&HEADRE.test(q.t)))continue;
+   const short=q.n<=2&&q.t.length<100&&!/[.。!?！？]$/.test(q.t);
+   const hm=short&&HEADRE.test(q.t),hs=short&&body&&q.h>=body*1.3&&q.t.split(/\s+/).length<=14;
+   if(hm||hs)blocks.push({k:'h',lv:(hm||q.h>=body*1.6)?1:2,t:q.t,pg:p.pg});
+   else{const last=blocks[blocks.length-1];
+    /* continue a sentence that was split by a page break */
+    if(last&&last.k=='p'&&last.cont&&!TERM.test(last.t)&&q===p.paras[0]){last.t=joinLines(last.t,q.t);last.cont=p.pg==last.pg+1&&false}
+    else blocks.push({k:'p',t:q.t,pg:p.pg})}
+   if(sample.length<6000)sample+=q.t+' '}
+  if(p.img){const nm=`p${p.pg}.jpg`;imgs.push({name:nm,data:p.img});blocks.push({k:'i',nm,pg:p.pg})}
+  /* a paragraph left unfinished at the end of a page may continue on the next one */
+  const lb=blocks[blocks.length-1];if(lb&&lb.k=='p'&&lb.pg==p.pg)lb.cont=true;else if(lb)lb.cont=false}
+ if(!blocks.length)throw new Error(mode=='all'?'No pages could be read from this PDF.':'No readable text was found in this PDF. Try the "Every page as an image" option.');
+ /* chapters */
+ const big=blocks.filter(b=>b.k=='h'&&b.lv==1).length,chs=[];let cur=null;
+ const open=(t,pg)=>{cur={title:t,pg,html:''};chs.push(cur)};
+ const html=b=>b.k=='h'?`<h${b.lv}>${xe(b.t)}</h${b.lv}>`:b.k=='i'?`<div class="fig"><img src="images/${b.nm}" alt="Page ${b.pg}"/></div>`:`<p>${xe(b.t)}</p>`;
+ for(const b of blocks){
+  if(big>=2){if(b.k=='h'&&b.lv==1){open(b.t,b.pg);cur.html+=html(b);continue}if(!cur)open('Beginning',b.pg)}
+  else if(!cur||b.pg-cur.pg>=20)open('Pages '+b.pg,b.pg);
+  cur.html+=html(b)}
+ if(big<2)chs.forEach((c,i)=>{const nx=chs[i+1];c.title='Pages '+c.pg+(nx?'-'+(nx.pg-1):'+')});
+ /* language and direction */
+ const kana=(sample.match(/[\u3040-\u30FF]/g)||[]).length,han=(sample.match(/[\u4E00-\u9FFF]/g)||[]).length,hang=(sample.match(/[\uAC00-\uD7AF]/g)||[]).length,tot=Math.max(1,sample.length);
+ let lang=o.elang&&o.elang!='auto'?o.elang:'en';
+ if(!o.elang||o.elang=='auto'){if(kana>tot*.05)lang='ja';else if(hang>tot*.1)lang='ko';else if(han>tot*.15)lang='zh'}
+ if(o.edir=='v')vertical=true;else if(o.edir=='h')vertical=false;
+ /* cover = first page */
+ let cover=null;try{const r=await render(await doc.getPage(idx[0]+1),900);cover=r.d}catch(e){}
+ let meta={};try{meta=(await doc.getMetadata()).info||{}}catch(e){}
+ say(.97,'Packing the EPUB...');
+ return buildEpub({title:(meta.Title||'').trim()||base(f.name),author:(meta.Author||'').trim(),lang,chapters:chs,cover,images:imgs,vertical})}
 async function pdf(files,o,t){const m=t.mode;
  if(m=='docx'){status(0,'Loading document engine...');await load(CDN+'mammoth@1.8.0/mammoth.browser.min.js');
   if(t.fmt=='pdf'){await load(CDN+'pdf-lib@1.17.1/dist/pdf-lib.min.js');const {PDFDocument,StandardFonts,rgb}=PDFLib;
@@ -1052,6 +1281,13 @@ async function pdf(files,o,t){const m=t.mode;
   for(const f of files){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(bm,0,0);bm.close&&bm.close();
    const im=await d.embedJpg(await (await blobOf(c,'image/jpeg',.92)).arrayBuffer()),w=bm.width*.75,h=bm.height*.75;d.addPage([w,h]).drawImage(im,{x:0,y:0,width:w,height:h})}
   return save(d,'images.pdf')}
+ if(m=='txt2epub'){const f=files[0],tt=base(f.name);status(.3,'Building EPUB...');return out(await buildEpub({title:tt,author:'',lang:o.elang||'en',chapters:textChapters(await f.text(),tt)}),tt+'.epub')}
+ if(m=='pagenum'||m=='watermark'){const f=files[0],d=await PDFDocument.load(await f.arrayBuffer()),fn=await d.embedFont(StandardFonts.Helvetica),idx=parse(o.pr,d.getPageCount()),{rgb}=PDFLib;
+  for(const i of idx){const pg=d.getPage(i),{width:W,height:H}=pg.getSize();
+   if(m=='pagenum'){const tx=String(i+1),sz=11,tw=fn.widthOfTextAtSize(tx,sz),pos=o.pp||'bc',X=pos.endsWith('l')?36:pos.endsWith('r')?W-36-tw:(W-tw)/2,Y=pos.startsWith('t')?H-30:22;pg.drawText(tx,{x:X,y:Y,size:sz,font:fn,color:rgb(.2,.2,.2)})}
+   else{const tx=(o.wt||'CONFIDENTIAL').replace(/[^\x20-\xFF]/g,'?'),sz=Math.min(W,H)/Math.max(8,tx.length*.62),tw=fn.widthOfTextAtSize(tx,sz),a=Math.PI/4;
+    pg.drawText(tx,{x:W/2-Math.cos(a)*tw/2+Math.sin(a)*sz*.35,y:H/2-Math.sin(a)*tw/2-Math.cos(a)*sz*.35,size:sz,font:fn,color:rgb(.5,.5,.5),opacity:(+(o.wo||25))/100,rotate:degrees(45)})}}
+  return save(d,base(f.name)+(m=='pagenum'?'-numbered.pdf':'-watermarked.pdf'))}
  if(m=='txt2pdf'){const d=await PDFDocument.create(),fn=await d.embedFont(StandardFonts.Helvetica),txt=(await files[0].text()).replace(/[^\x09\x0A\x0D\x20-\xFF]/g,'?').replace(/\t/g,'    ');
   let pg=d.addPage([595,842]),y=790;const put=l=>{if(y<50){pg=d.addPage([595,842]);y=790}pg.drawText(l,{x:50,y,size:11,font:fn});y-=15};
   for(const para of txt.split(/\r?\n/)){let line='';for(const w of para.split(' ')){const n=line?line+' '+w:w;if(fn.widthOfTextAtSize(n,11)>495){put(line);line=w}else line=n}put(line)}
@@ -1064,6 +1300,7 @@ async function pdf(files,o,t){const m=t.mode;
   idx.forEach(i=>{const p=d.getPage(i);p.setRotation(degrees((p.getRotation().angle+ +o.pa)%360))});return save(d,base(f.name)+'-rotated.pdf')}
  await load(CDN+'pdfjs-dist@3.11.174/build/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise,idx=parse(o.pr,doc.numPages),sc=+(o.pd||1.5),q=(o.pq||70)/100;
+ if(m=='pdf2epub'){status(0,'Reading the PDF...');return out(await pdfToEpub(doc,idx,f,o,(p,t)=>status(p,t)),base(f.name)+'.epub')}
  if(m=='pdf2txt'){let s='';for(const i of idx){const tc=await (await doc.getPage(i+1)).getTextContent();s+=`--- Page ${i+1} ---\n`+tc.items.map(x=>x.str).join(' ')+'\n\n'}return out(new Blob([s],{type:'text/plain'}),base(f.name)+'.txt')}
  if(m=='pdf2docx'){status(0,'Loading document engine...');await load(CDN+'docx@9.5.1/dist/index.iife.js');const D=window.docx;
   const ocrState={},children=[];
@@ -1110,8 +1347,23 @@ async function pdf(files,o,t){const m=t.mode;
 const f1=s=>(s/60|0)+':'+(s%60).toFixed(1).padStart(4,'0');
 function trimmer(host,file,onChange){
  host.hidden=false;
- host.innerHTML='<div class="trim"><video muted playsinline preload="auto"></video><div class="row"><button class="btn" type="button" data-a="play">Play</button><span class="vzt tli" data-a="info"></span></div><div class="tl"><canvas></canvas><div class="tld" style="left:0"></div><div class="tld" style="right:0"></div><div class="tls"></div><div class="tlp"></div><div class="tlh"></div><div class="tlh"></div></div><div class="row"><button class="btn" type="button" data-a="in">Start here</button><button class="btn" type="button" data-a="out">End here</button><button class="btn" type="button" data-a="all">Full clip</button></div><small class="n">Drag the orange handles to pick the part to convert. Tap the strip to preview a frame, or press Play.</small></div>';
- const Q=s=>host.querySelector(s),v=Q('video'),tl=Q('.tl'),cv=Q('canvas'),[D0,D1]=host.querySelectorAll('.tld'),SEL=Q('.tls'),PH=Q('.tlp'),[H0,H1]=host.querySelectorAll('.tlh'),info=Q('[data-a=info]'),pb=Q('[data-a=play]'),url=URL.createObjectURL(file);
+ host.innerHTML='<div class="trim"><div class="vwrap"><video muted playsinline preload="auto"></video></div><small class="n" data-a="crophint" hidden>Drag the video to choose which part stays inside the frame.</small><div class="row"><button class="btn" type="button" data-a="play">Play</button><span class="vzt tli" data-a="info"></span></div><div class="tl"><canvas></canvas><div class="tld" style="left:0"></div><div class="tld" style="right:0"></div><div class="tls"></div><div class="tlp"></div><div class="tlh"></div><div class="tlh"></div></div><div class="row"><button class="btn" type="button" data-a="in">Start here</button><button class="btn" type="button" data-a="out">End here</button><button class="btn" type="button" data-a="all">Full clip</button></div><small class="n">Drag the orange handles to pick the part to convert. Tap the strip to preview a frame, or press Play.</small></div>';
+ const Q=s=>host.querySelector(s),v=Q('video'),wrap=Q('.vwrap'),chint=Q('[data-a=crophint]'),tl=Q('.tl'),cv=Q('canvas'),[D0,D1]=host.querySelectorAll('.tld'),SEL=Q('.tls'),PH=Q('.tlp'),[H0,H1]=host.querySelectorAll('.tlh'),info=Q('[data-a=info]'),pb=Q('[data-a=play]'),url=URL.createObjectURL(file);
+ let px=.5,py=.5;host.dataset.px='0.5';host.dataset.py='0.5';
+ const arSel=()=>document.getElementById('f_ar'),arVal=()=>{const e=arSel();return e?e.value:''};
+ const frameSize=()=>{const [a,b]=arVal().split(':').map(Number),R=a/b,maxW=Math.max(120,host.clientWidth-4||300),maxH=Math.round(innerHeight*.42),W=Math.min(maxW,maxH*R);return{W,H:W/R}};
+ const applyPos=()=>{v.style.objectPosition=(px*100)+'% '+(py*100)+'%';host.dataset.px=String(px);host.dataset.py=String(py)};
+ const applyAr=()=>{
+  if(!arVal()){wrap.classList.remove('crop');wrap.style.width='';wrap.style.height='';v.removeAttribute('style');chint.hidden=true;px=py=.5;host.dataset.px='0.5';host.dataset.py='0.5';return}
+  const {W,H}=frameSize();wrap.classList.add('crop');wrap.style.width=W+'px';wrap.style.height=H+'px';chint.hidden=false;
+  v.style.cssText='width:100%;height:100%;max-height:none;max-width:none;object-fit:cover;border-radius:0;display:block';px=py=.5;applyPos()};
+ let pan=null;
+ wrap.onpointerdown=e=>{if(!wrap.classList.contains('crop'))return;pan={x:e.clientX,y:e.clientY,px,py};wrap.setPointerCapture(e.pointerId);e.preventDefault()};
+ wrap.onpointermove=e=>{if(!pan)return;const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return;const W=wrap.clientWidth,H=wrap.clientHeight,sc=Math.max(W/vw,H/vh),ox=vw*sc-W,oy=vh*sc-H;
+  if(ox>.5)px=Math.min(1,Math.max(0,pan.px-(e.clientX-pan.x)/ox));if(oy>.5)py=Math.min(1,Math.max(0,pan.py-(e.clientY-pan.y)/oy));applyPos()};
+ wrap.onpointerup=wrap.onpointercancel=()=>{pan=null};
+ v.addEventListener('loadedmetadata',applyAr);
+ const sel0=arSel();if(sel0)sel0.addEventListener('change',applyAr);
  const clamp=(x,a,b)=>x<a?a:x>b?b:x,r1=x=>Math.round(x*10)/10;
  let tin=0,tout=0,d=0,thumbs=[],drag=null,dead=false;
  const layout=()=>{if(!d)return;const p=t=>(t/d*100)+'%';H0.style.left=p(tin);H1.style.left=p(tout);D0.style.width=p(tin);D1.style.left=p(tout);SEL.style.left=p(tin);SEL.style.width=((tout-tin)/d*100)+'%';info.textContent=`Start ${f1(tin)} · End ${f1(tout)} · Length ${(tout-tin).toFixed(1)} s`};
@@ -1135,7 +1387,7 @@ function trimmer(host,file,onChange){
  pb.onclick=()=>{if(!d)return;if(v.paused){if(v.currentTime<tin||v.currentTime>=tout-.05)v.currentTime=tin;v.play().catch(()=>{})}else v.pause()};
  const ro=new ResizeObserver(draw);ro.observe(tl);
  const api={set(ss,len){if(!d)return;tin=clamp(ss||0,0,Math.max(0,d-.5));tout=len>0?clamp(tin+len,Math.min(d,tin+.5),d):d;layout();v.currentTime=tin},
-  destroy(){if(dead)return;dead=true;ro.disconnect();URL.revokeObjectURL(url);v.pause();host.innerHTML='';host.hidden=true}};
+  destroy(){if(dead)return;dead=true;if(sel0)sel0.removeEventListener('change',applyAr);delete host.dataset.px;delete host.dataset.py;ro.disconnect();URL.revokeObjectURL(url);v.pause();host.innerHTML='';host.hidden=true}};
  const loop=()=>{if(dead)return;if(!host.isConnected){api.destroy();return}if(d){PH.style.left=(v.currentTime/d*100)+'%';if(!v.paused&&v.currentTime>=tout-.02){v.pause();v.currentTime=tin}pb.textContent=v.paused?'Play':'Pause'}requestAnimationFrame(loop)};
  v.onloadedmetadata=()=>{if(dead)return;if(!isFinite(v.duration)||!v.duration){host.innerHTML='<small class="n">Could not read this video’s length, so use the Start and Length boxes below.</small>';return}d=v.duration;tin=0;tout=d;layout();draw();film();emit()};
  v.onerror=()=>{if(!dead)host.innerHTML='<small class="n">This browser cannot preview that video, so use the Start and Length boxes below.</small>'};
@@ -1195,7 +1447,7 @@ const add=(o)=>T.push(o);
 const media=(id,n,d,b,x)=>add({id,c:'media',n,d,b,k:'file',run:vid,acc:'video/*',note:'Video is re-encoded by your browser in real time, so a 1 minute clip takes about 1 minute. Keep this tab open.',...x});
 media('video-to-mp4','Video to MP4','Convert any video to MP4. Choose H.264 or HEVC (H.265, about 40% smaller).','MP4',{fmt:'mp4',f:['vc',...VF],main:['vc','fps','q'],note:'HEVC uses your device\u2019s hardware encoder, so it needs a browser that supports it (recent Chrome or Edge, Android, Safari on iPhone and Mac). Some older players, and Windows without the HEVC extension, may not play HEVC files. Video is re-encoded by your browser in real time, so keep this tab open.'});
 media('video-to-webm','Video to WebM','Web-friendly WebM video.','WEBM',{fmt:'webm',f:VF});
-media('video-to-gif','Video to GIF','Turn a clip into an animated GIF.','GIF',{fmt:'gif',f:['fps','h','sp','ss','t'],df:{fps:12,h:'360'},trim:true,main:['fps','h','sp']});
+media('video-to-gif','Video to GIF','Turn a clip into an animated GIF.','GIF',{fmt:'gif',f:['ar','fps','h','sp','ss','t'],df:{fps:12,h:'360'},trim:true,main:['ar','fps','h','sp']});
 media('change-fps','Change video FPS','Lower or raise the frame rate of a video.','FPS',{fmt:'mp4',f:['fps','q','h'],df:{fps:24}});
 media('compress-video','Compress video','Shrink video size with quality and resolution. Pick HEVC for even smaller files.','MP4',{fmt:'mp4',f:['q','h','fps','vc'],df:{q:34,h:'720'}});
 media('extract-audio','Extract audio','Pull the audio track out of a video.','MP3',{fmt:'mp3',fmts:AF,f:['fmt','ab','ss','t'],main:['fmt','ab']});
@@ -1211,6 +1463,12 @@ image('svg-to-png','SVG to PNG','Rasterize vector graphics.','SVG',{fmt:'png',ac
 add({id:'image-to-base64',c:'image',n:'Image to Base64',d:'Data URL you can paste into code.',b:'B64',k:'file',run:b64,acc:'image/*,.svg'});
 add({id:'base64-to-image',c:'image',n:'Base64 to Image',d:'Paste a data URL or raw Base64 to get an image file back.',b:'B64',k:'b64img'});
 /* ---- high-demand tools other sites put behind a paywall: all run in the browser ---- */
+Object.assign(FD,{ar:{l:'Shape (crop)',t:'sel',v:'',o:[['','Original'],['9:16','9:16 (vertical)'],['1:1','1:1 (square)'],['4:5','4:5 (portrait)'],['3:4','3:4'],['16:9','16:9 (wide)']]},elang:{l:'Book language',t:'sel',v:'auto',o:[['auto','Detect automatically'],['en','English'],['ja','Japanese'],['zh','Chinese'],['ko','Korean'],['tl','Tagalog'],['es','Spanish'],['fr','French'],['de','German'],['pt','Portuguese'],['it','Italian'],['id','Indonesian'],['ru','Russian']]},
+ ei:{l:'Illustrations',t:'sel',v:'ill',o:[['ill','Text + illustration pages'],['none','Text only'],['all','Every page as an image (manga, complex layouts)']]},
+ edir:{l:'Text direction',t:'sel',v:'auto',o:[['auto','Match the PDF'],['h','Horizontal'],['v','Vertical, right to left (Japanese)']]},
+ eocr:{l:'Scan language (OCR)',t:'sel',v:'eng',o:[['eng','English'],['jpn','Japanese'],['jpn_vert','Japanese (vertical)'],['chi_sim','Chinese (simplified)'],['chi_tra','Chinese (traditional)'],['kor','Korean'],['tgl','Tagalog'],['spa','Spanish'],['fra','French'],['deu','German'],['por','Portuguese'],['ita','Italian'],['ind','Indonesian'],['rus','Russian'],['vie','Vietnamese'],['tha','Thai'],['tur','Turkish'],['ara','Arabic'],['hin','Hindi']]},
+ pp:{l:'Number position',t:'sel',v:'bc',o:[['bc','Bottom center'],['br','Bottom right'],['bl','Bottom left'],['tc','Top center'],['tr','Top right']]},
+ wt:{l:'Watermark text',t:'txt',v:'CONFIDENTIAL'},wo:{l:'Opacity',t:'rng',min:5,max:80,v:25}});
 Object.assign(FD,{kb:{l:'Target size',hint:'KB, 0 = use quality only',t:'num',v:0},olang:{l:'Text language',t:'sel',v:'eng',o:[['eng','English'],['tgl','Tagalog'],['spa','Spanish'],['fra','French'],['deu','German'],['por','Portuguese'],['ita','Italian'],['ind','Indonesian'],['rus','Russian'],['ara','Arabic'],['hin','Hindi'],['jpn','Japanese'],['kor','Korean'],['chi_sim','Chinese (simplified)']]}});
 const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Cannot read '+f.name))};i.src=u});
 async function heic(files,o){for(const f of files){status(0,'Converting '+f.name+'...');let src=f;
@@ -1464,6 +1722,10 @@ doc('pdf-to-jpg','PDF to JPG','Export each page as an image.','JPG',{mode:'pdf2i
 doc('pdf-to-text','PDF to text','Extract the text from a PDF.','TXT',{mode:'pdf2txt',f:['pr'],multi:false});
 doc('pdf-to-word','PDF to Word','Editable .docx from any PDF, including scanned pages (automatic on-device OCR).','DOCX',{mode:'pdf2docx',f:['pr','olang'],multi:false,note:'Scanned pages are read automatically with on-device OCR \u2014 the first time downloads the language data. Works best on single-column text; complex multi-column layouts may need light cleanup afterwards.'});
 doc('pdf-to-excel','PDF to Excel','Pull tables and figures into .xlsx from any PDF, including scanned bank statements and reports (automatic OCR).','XLSX',{mode:'pdf2xlsx',f:['pr','olang'],multi:false,note:'Columns are detected automatically from spacing, which works best on clean, evenly spaced tables like bank statements and invoices. One sheet per page. Scanned pages are OCR\u2019d on-device automatically.'});
+doc('pdf-to-epub','PDF to EPUB (Kindle)','Reflowable e-book from any PDF, including scans (automatic OCR). Works with Send to Kindle.','EPUB',{mode:'pdf2epub',f:['pr','ei','edir','elang','eocr'],multi:false,note:'Works with novels and light novels in English, Japanese (including vertical text), Chinese and Korean, two-column pages, and scanned books (set Scan language). Illustration pages are kept as images. If a book has complex layouts or is a manga, choose \u201CEvery page as an image\u201D. To read it on a Kindle, open amazon.com/sendtokindle or email the .epub to your Send to Kindle address.'});
+doc('text-to-epub','Text to EPUB (Kindle)','Turn a .txt file into an e-book with chapters.','EPUB',{mode:'txt2epub',f:['elang'],acc:'.txt,text/plain',multi:false,note:'Lines such as \u201CChapter 1\u201D or \u201CPart II\u201D start a new chapter. Send the .epub to your Kindle with Send to Kindle.'});
+doc('pdf-page-numbers','Add page numbers to PDF','Stamp a page number on every page.','PDF',{mode:'pagenum',f:['pr','pp'],multi:false});
+doc('pdf-watermark','Watermark PDF','Add diagonal text across every page.','PDF',{mode:'watermark',f:['pr','wt','wo'],multi:false});
 doc('images-to-pdf','Images to PDF','One page per image.','PDF',{mode:'img2pdf',acc:'image/*'});
 doc('text-to-pdf','Text to PDF','Turn a .txt file into a PDF.','TXT',{mode:'txt2pdf',acc:'.txt,text/plain',multi:false});
 doc('docx-to-html','Word to HTML','Convert .docx to clean HTML.','DOCX',{mode:'docx',fmt:'html',acc:'.docx'});
@@ -1736,7 +1998,7 @@ function fileView(t,box){
  if($('#fl2').children.length)$('#more').hidden=false;
  if(t.trim){const sync=()=>{if(tr)tr.set(+$('#f_ss').value||0,+$('#f_t').value||0)};$('#f_ss').oninput=sync;$('#f_t').oninput=sync}
  const go=$('#go');go.onclick=async()=>{const files=[...fi.files];if(!files.length){status(0,'');$('#st').innerHTML='<span class="err">Choose a file first.</span>';return}
-  const o={};for(const k of t.f||[]){const e=$('#f_'+k);o[k]=e.type=='checkbox'?e.checked:e.value}
+  const o={};for(const k of t.f||[]){const e=$('#f_'+k);o[k]=e.type=='checkbox'?e.checked:e.value}{const tb=$('#trimbox');if(tb&&tb.dataset.px!=null&&tb.dataset.px!==''){o.px=tb.dataset.px;o.py=tb.dataset.py}}
   go.disabled=true;$('#st').textContent='';const fc=$('#fcancel');let cj=null;fc.hidden=false;fc.disabled=false;fc.onclick=()=>{if(cj){fc.disabled=true;$('#st').textContent='Cancelling...';JOBS.cancel(cj)}};try{const pr=JOBS.run(t.n,files.map(f=>f.name).join(', '),()=>t.run(files,o,t));cj=JOBS.cur;await pr;status(1,'Done.')}catch(e){console.error(e);status(0,'');$('#st').innerHTML=e&&e.message=='Cancelled.'?'Cancelled.':'<span class="err">'+esc(e.message||e)+'</span>'}fc.hidden=true;go.disabled=false}}
 function textView(t,box){
  box.innerHTML=`<div class="panel tio"><label class="fld"><span>Input</span><textarea id="ti" spellcheck="false" placeholder="${esc(t.ph)}"></textarea></label><label class="fld"><span>Result</span><textarea id="to" readonly spellcheck="false"></textarea></label><div class="row"><button class="btn" id="cp">Copy result</button><button class="btn" id="dl">Download</button></div><div id="st" role="status"></div></div>`;
